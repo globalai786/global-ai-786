@@ -9,7 +9,7 @@ const app = express();
 
 app.use(cors());
 app.use(express.json());
-app.use(express.static(__dirname));
+app.use(express.static(__dirname + "/global_ai_starter"));
 
 const apiKey = process.env.GEMINI_API_KEY;
 
