@@ -74,6 +74,7 @@ select{background:white;color:#303b4d;border:1px solid #dce2eb;border-radius:9px
 .attach-preview button{margin-left:auto;border:0;background:transparent;color:#a33;font-size:18px}
 #imageInput{display:none}
 
+.voice-settings{margin-top:18px;padding:18px;border:1px solid #e5eaf1;border-radius:14px;background:#fbfcfe}.voice-settings h3{margin:0 0 15px;color:#263449}.voice-settings label{display:block;font-size:13px;color:#586579}.voice-settings input[type=range]{accent-color:#2867d9}
 /* PANELS */
 .panel{display:none;padding:30px;max-width:850px;width:100%;margin:0 auto;overflow:auto}
 .panel h2{color:#2867d9}
@@ -226,9 +227,20 @@ select{background:white;color:#303b4d;border:1px solid #dce2eb;border-radius:9px
    <p>Selected language: <span id="settingLanguage">English</span></p>
    <p>Selected AI: <span id="settingModel">Gemini Classic</span></p>
    <p>Selected assistant: <span id="settingAssistant">General</span></p>
-   <p id="voiceStatus">Voice mode is ready.</p>
-   <p>Market and Personal: Female voice preference.</p>
-   <p>Work and Study: Male voice preference.</p>
+   <div class="voice-settings">
+    <h3>Voice &amp; speech</h3>
+    <label for="voiceSelect">Voice</label>
+    <select id="voiceSelect" style="width:100%;max-width:none;margin:7px 0 14px"><option value="">System default voice</option></select>
+    <label for="voiceRate">Speaking speed: <strong id="voiceRateValue">1.0×</strong></label>
+    <input id="voiceRate" type="range" min="0.7" max="1.4" step="0.1" value="1" style="width:100%;margin:8px 0 14px">
+    <label for="voicePitch">Voice pitch: <strong id="voicePitchValue">1.0</strong></label>
+    <input id="voicePitch" type="range" min="0.7" max="1.4" step="0.1" value="1" style="width:100%;margin:8px 0 14px">
+    <div style="display:flex;gap:9px;flex-wrap:wrap">
+     <button type="button" class="newchat" style="width:auto;padding:10px 16px" onclick="previewVoice()">Preview voice</button>
+     <button type="button" class="sidebtn" style="width:auto" onclick="saveVoiceSettings()">Save voice settings</button>
+    </div>
+   </div>
+   <p id="voiceStatus">Voice mode is ready. Available voices depend on your browser and device.</p>
   </div>
  </section>
 
@@ -544,17 +556,11 @@ function speak(text){
  utterance.lang=code;
 
  const voices=window.speechSynthesis.getVoices();
- const preferred=assistantVoice();
- const candidates=voices.filter(v=>v.lang.toLowerCase().startsWith(code));
-
- let voice=candidates.find(v=>{
-  const n=v.name.toLowerCase();
-  return preferred==="female"
-   ? /female|woman|zira|samantha|susan|aria|jenny|google.*female/.test(n)
-   : /male|man|david|mark|guy|daniel|alex|google.*male/.test(n);
- });
- if(!voice)voice=candidates[0];
+ const selected=document.getElementById("voiceSelect")?.value;
+ const voice=voices.find(v=>v.name===selected);
  if(voice)utterance.voice=voice;
+ utterance.rate=Number(document.getElementById("voiceRate")?.value||1);
+ utterance.pitch=Number(document.getElementById("voicePitch")?.value||1);
  window.speechSynthesis.speak(utterance);
 }
 
@@ -614,6 +620,45 @@ function stopVoice(){
  if(recognition)recognition.stop();
  stopSpeaking();
  document.getElementById("voiceStatus").textContent="Voice mode stopped.";
+}
+
+
+function loadVoiceOptions(){
+ if(!("speechSynthesis" in window))return;
+ const select=document.getElementById("voiceSelect");
+ if(!select)return;
+ const saved=localStorage.getItem("globalAIVoiceName")||"";
+ const voices=window.speechSynthesis.getVoices();
+ select.innerHTML='<option value="">System default voice</option>';
+ voices.forEach(v=>{
+  const option=document.createElement("option");
+  option.value=v.name;
+  option.textContent=v.name+" ("+v.lang+")";
+  select.appendChild(option);
+ });
+ if([...select.options].some(o=>o.value===saved))select.value=saved;
+ document.getElementById("voiceRate").value=localStorage.getItem("globalAIVoiceRate")||"1";
+ document.getElementById("voicePitch").value=localStorage.getItem("globalAIVoicePitch")||"1";
+ updateVoiceLabels();
+}
+function updateVoiceLabels(){
+ document.getElementById("voiceRateValue").textContent=Number(document.getElementById("voiceRate").value).toFixed(1)+"×";
+ document.getElementById("voicePitchValue").textContent=Number(document.getElementById("voicePitch").value).toFixed(1);
+}
+function saveVoiceSettings(){
+ localStorage.setItem("globalAIVoiceName",document.getElementById("voiceSelect").value);
+ localStorage.setItem("globalAIVoiceRate",document.getElementById("voiceRate").value);
+ localStorage.setItem("globalAIVoicePitch",document.getElementById("voicePitch").value);
+ document.getElementById("voiceStatus").textContent="Your voice preferences are saved on this device.";
+}
+function previewVoice(){
+ speak("Hello! This is your GLOBAL AI voice preview. You can change the voice, speed and pitch in settings.");
+}
+document.getElementById("voiceRate").addEventListener("input",updateVoiceLabels);
+document.getElementById("voicePitch").addEventListener("input",updateVoiceLabels);
+if("speechSynthesis" in window){
+ window.speechSynthesis.onvoiceschanged=loadVoiceOptions;
+ loadVoiceOptions();
 }
 
 renderSaved();
