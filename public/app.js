@@ -142,6 +142,7 @@
     el("loginTab").textContent = translate("login");
     el("signupTab").textContent = translate("signup");
     el("displayNameField").hidden = !isSignup;
+    el("displayName").required = isSignup;
     emailInput.closest(".field").hidden = recovery;
     emailInput.required = !recovery;
     passwordInput.closest(".field").hidden = false;
@@ -331,7 +332,12 @@
     appShell.hidden = false;
     const { data: profile, error } = await supabaseClient.from("profiles").select("id, display_name").eq("id", user.id).maybeSingle();
     if (error) console.error("Profile load failed:", error.message);
-    currentProfile = profile || { id: user.id, display_name: user.is_anonymous ? "Guest" : (user.email || "GLOBAL AI user").split("@")[0] };
+    currentProfile = profile || {
+      id: user.id,
+      display_name: user.is_anonymous
+        ? "Guest"
+        : (user.user_metadata?.display_name || (user.email || "GLOBAL AI user").split("@")[0])
+    };
     el("profileName").value = currentProfile.display_name;
     el("profileEmail").textContent = user.email || (user.is_anonymous ? "Guest session" : "");
     const identity = user.is_anonymous ? "Guest session" : user.email;
@@ -401,20 +407,36 @@
       });
     } catch (error) {
       setAuthMessage(authError(error), "error");
-      el("authSubmit").disabled = true;
-      el("guestButton").disabled = true;
     }
   }
 
   async function handleAuthSubmit(event) {
     event.preventDefault();
-    if (!supabaseClient) return;
+    if (!supabaseClient) {
+      setAuthMessage("Account services are unavailable. Check the Supabase configuration and reload.", "error");
+      return;
+    }
     const email = emailInput.value.trim().toLowerCase();
     const password = passwordInput.value;
     const displayName = el("displayName").value.trim();
     const button = el("authSubmit");
+    if (authMode !== "recovery" && (!email || !emailInput.validity.valid)) {
+      setAuthMessage("Enter a valid email address.", "error");
+      emailInput.focus();
+      return;
+    }
+    if (!password || ((authMode === "signup" || authMode === "recovery") && password.length < 8)) {
+      setAuthMessage("Use a password with at least 8 characters.", "error");
+      passwordInput.focus();
+      return;
+    }
+    if (authMode === "signup" && !displayName) {
+      setAuthMessage("Enter your name to create your profile.", "error");
+      el("displayName").focus();
+      return;
+    }
     button.disabled = true;
-    button.textContent = "Please wait…";
+    button.textContent = "Please wait...";
     setAuthMessage("");
     try {
       if (authMode === "recovery") {
