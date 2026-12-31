@@ -155,9 +155,7 @@
     el("authForm").querySelector('label[for="displayName"]').textContent = translate("name");
     el("authForm").querySelector('label[for="email"]').textContent = translate("email");
     el("authForm").querySelector('label[for="password"]').textContent = translate("password");
-    el("forgotPassword").textContent = translate("forgot");
-    el("guestButton").textContent = translate("guest");
-    document.querySelector("[data-toggle-password]").textContent = translate("show");
+    el("forgotPassword").textContent = translate("forgot");    document.querySelector("[data-toggle-password]").textContent = translate("show");
     passwordInput.autocomplete = isSignup || recovery ? "new-password" : "current-password";
     setAuthMessage("");
   }
@@ -508,18 +506,22 @@
     }
   }
 
-  async function startGuestSession() {
-    if (!supabaseClient) return;
-    const button = el("guestButton");
+  async function startGoogleSignIn() {
+    if (!supabaseClient) {
+      setAuthMessage("Account services are unavailable. Please reload and try again.", "error");
+      return;
+    }
+    const button = el("googleButton");
     button.disabled = true;
-    setAuthMessage("Starting a private guest session…");
+    setAuthMessage("Connecting to Google…");
     try {
-      const { data, error } = await supabaseClient.auth.signInAnonymously({ options: { data: { display_name: "Guest" } } });
+      const { error } = await supabaseClient.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: window.location.origin }
+      });
       if (error) throw error;
-      await hydrateUser(data.user);
     } catch (error) {
       setAuthMessage(authError(error), "error");
-    } finally {
       button.disabled = false;
     }
   }
@@ -1309,7 +1311,7 @@
     el("loginTab").addEventListener("click", () => setAuthMode("login"));
     el("signupTab").addEventListener("click", () => setAuthMode("signup"));
     authForm.addEventListener("submit", handleAuthSubmit);
-    el("guestButton").addEventListener("click", startGuestSession);
+    el("googleButton").addEventListener("click", startGoogleSignIn);
     el("forgotPassword").addEventListener("click", requestPasswordReset);
     document.querySelectorAll("[data-toggle-password]").forEach((button) => button.addEventListener("click", () => {
       const input = el(button.dataset.togglePassword);
