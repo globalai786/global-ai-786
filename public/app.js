@@ -86,8 +86,33 @@
   }
 
   let activeLanguage = "English";
+  let activeSpeechLocale = (navigator.language || "en-US");
   function detectLanguage(value) {
-    return /[\u0600-\u06FF]/.test(String(value || "")) ? "Urdu" : "English";
+    const text = String(value || "");
+    if (/[ښږڅډړټڼګځ]/.test(text)) return "Pashto";
+    if (/[پٹڈڑںھہے]/.test(text)) return "Urdu";
+    if (/[\u0600-\u06FF]/.test(text)) return "Arabic";
+    if (/[\u0900-\u097F]/.test(text)) return "Hindi";
+    if (/[\u0980-\u09FF]/.test(text)) return "Bengali";
+    if (/[\u0A00-\u0A7F]/.test(text)) return "Punjabi";
+    if (/[\u0B80-\u0BFF]/.test(text)) return "Tamil";
+    if (/[\u0C00-\u0C7F]/.test(text)) return "Telugu";
+    if (/[\u0C80-\u0CFF]/.test(text)) return "Kannada";
+    if (/[\u0D00-\u0D7F]/.test(text)) return "Malayalam";
+    if (/[\u0E00-\u0E7F]/.test(text)) return "Thai";
+    if (/[\u0400-\u04FF]/.test(text)) return "Russian";
+    if (/[\u4E00-\u9FFF]/.test(text)) return "Chinese";
+    if (/[\u3040-\u30FF]/.test(text)) return "Japanese";
+    if (/[\uAC00-\uD7AF]/.test(text)) return "Korean";
+    const lower = text.toLowerCase();
+    if (/\b(bonjour|merci|avec|pour|vous|je|suis|est|une|des|les)\b/.test(lower)) return "French";
+    if (/\b(hola|gracias|por favor|buenos|buenas|usted|estoy|quiero|para|los|las)\b/.test(lower)) return "Spanish";
+    if (/\b(hallo|danke|bitte|und|ich|nicht|ist|sind|mit|für)\b/.test(lower)) return "German";
+    if (/\b(obrigado|obrigada|olá|você|vocês|para|não|uma|com)\b/.test(lower)) return "Portuguese";
+    if (/\b(ciao|grazie|buongiorno|sono|perché|che|una|con)\b/.test(lower)) return "Italian";
+    if (/\b(merhaba|teşekkür|lütfen|nasılsın|için|değil)\b/.test(lower)) return "Turkish";
+    if (/\b(halo|terima kasih|selamat|saya|anda|tidak|dengan)\b/.test(lower)) return "Indonesian";
+    return "English";
   }
   function language() { return activeLanguage; }
 
@@ -97,8 +122,8 @@
 
   function applyLanguage() {
     const current = LANGUAGES[language()];
-    document.documentElement.lang = current.code;
-    document.documentElement.dir = "ltr";
+    document.documentElement.lang = current?.code || activeSpeechLocale || "en";
+    document.documentElement.dir = current?.dir || (/^(ar|ur|ps|fa|he)/i.test(activeSpeechLocale) ? "rtl" : "ltr");
     document.querySelectorAll("[data-i18n]").forEach((node) => {
       node.textContent = translate(node.dataset.i18n);
     });
@@ -817,12 +842,11 @@
       const actions = document.createElement("div");
       actions.className = "reply-tools";
       actions.append(
-        replyAction("Copy", "copy", () => copyText(item.content)),
-        replyAction("Download", "save", () => downloadAnswer(item)),
+        replyAction(speakingMessageId === item.id ? "Stop reading" : "Read aloud", speakingMessageId === item.id ? "stop" : "speaker", () => toggleReadAloud(item)),
         replyAction("Good", "good", () => setFeedback(item, item.feedback === "good" ? null : "good"), item.feedback === "good"),
         replyAction("Bad", "bad", () => setFeedback(item, item.feedback === "bad" ? null : "bad"), item.feedback === "bad"),
-        replyAction(speakingMessageId === item.id ? "Stop reading" : "Read aloud", speakingMessageId === item.id ? "stop" : "speaker", () => toggleReadAloud(item)),
-        replyAction("Save answer", "save", () => toggleSaved(item), Boolean(item.saved))
+        replyAction("Copy", "copy", () => copyText(item.content)),
+        replyAction(item.saved ? "Saved" : "Save", "save", () => toggleSaved(item), Boolean(item.saved))
       );
       wrapper.append(actions);
     }
@@ -896,7 +920,18 @@
     }
   }
 
-  function speechLocale(text) { return detectLanguage(text) === "Urdu" ? "ur-PK" : "en-US"; }
+  function speechLocale(text) {
+    const label = detectLanguage(text);
+    const locales = {
+      Urdu: "ur-PK", Pashto: "ps-AF", Arabic: "ar-SA", Hindi: "hi-IN",
+      Bengali: "bn-BD", Punjabi: "pa-IN", Tamil: "ta-IN", Telugu: "te-IN",
+      Kannada: "kn-IN", Malayalam: "ml-IN", Thai: "th-TH", Russian: "ru-RU",
+      Chinese: "zh-CN", Japanese: "ja-JP", Korean: "ko-KR", French: "fr-FR",
+      Spanish: "es-ES", German: "de-DE", Portuguese: "pt-BR", Italian: "it-IT",
+      Turkish: "tr-TR", Indonesian: "id-ID", English: "en-US"
+    };
+    return locales[label] || activeSpeechLocale || navigator.language || "en-US";
+  }
 
   function downloadAnswer(message) {
     const blob = new Blob([message.content || ""], { type: "text/plain;charset=utf-8" });
@@ -920,9 +955,15 @@
     speakingMessageId = messageId;
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = speechLocale(text);
-    const prefix = detectLanguage(text) === "Urdu" ? "ur" : "en";
+    const locale = speechLocale(text);
+    utterance.lang = locale;
+    const prefix = locale.toLowerCase().split("-")[0];
+    const preference = activeAssistant === "Work" ? "male" : ["Marketing", "Personal"].includes(activeAssistant) ? "female" : "";
     const chooseVoice = () => {
-      const voice = window.speechSynthesis.getVoices().find((candidate) => candidate.lang.toLowerCase().startsWith(prefix));
+      const voices = window.speechSynthesis.getVoices();
+      const matching = voices.filter((candidate) => candidate.lang.toLowerCase().startsWith(prefix));
+      const genderMatch = preference && matching.find((candidate) => new RegExp(preference === "female" ? "female|woman|zira|samantha|susan|victoria|aria|jenny" : "male|man|david|mark|guy|daniel|alex", "i").test(candidate.name));
+      const voice = genderMatch || matching[0];
       if (voice) utterance.voice = voice;
     };
     chooseVoice();
@@ -1100,6 +1141,8 @@
         await supabaseClient.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversation.id);
       }
       activeLanguage = detectLanguage(text);
+      activeSpeechLocale = speechLocale(text);
+      applyLanguage();
       const response = await fetch("/chat", {
         method: "POST",
         headers: {
@@ -1170,7 +1213,7 @@
     instance.continuous = true;
     instance.interimResults = true;
     instance.maxAlternatives = 1;
-    instance.lang = /^(ur|ur-pk)/i.test(navigator.language || "") ? "ur-PK" : "en-US";
+    instance.lang = activeSpeechLocale || navigator.language || "en-US";
     instance.onresult = (event) => handleRecognitionResult(event, mode);
     instance.onerror = (event) => handleRecognitionError(event, mode);
     instance.onend = () => handleRecognitionEnd(mode);
@@ -1370,6 +1413,7 @@
       messageInput.focus();
     }));
     el("mobileMenu").addEventListener("click", () => el("sidebar").classList.toggle("open"));
+    el("main")?.addEventListener("click", () => el("sidebar").classList.remove("open"));
     el("modalBackdrop").addEventListener("click", (event) => { if (event.target === el("modalBackdrop")) closeModal(); });
     window.addEventListener("beforeunload", () => {
       stopDictation();
