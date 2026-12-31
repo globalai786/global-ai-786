@@ -85,10 +85,11 @@
     return crypto.randomUUID();
   }
 
-  function language() {
-    const value = el("language").value;
-    return LANGUAGES[value] ? value : "English";
+  let activeLanguage = "English";
+  function detectLanguage(value) {
+    return /[\u0600-\u06FF]/.test(String(value || "")) ? "Urdu" : "English";
   }
+  function language() { return activeLanguage; }
 
   function translate(key) {
     return (TRANSLATIONS[language()] || TRANSLATIONS.English)[key] || TRANSLATIONS.English[key] || key;
@@ -97,7 +98,7 @@
   function applyLanguage() {
     const current = LANGUAGES[language()];
     document.documentElement.lang = current.code;
-    document.documentElement.dir = current.dir;
+    document.documentElement.dir = "ltr";
     document.querySelectorAll("[data-i18n]").forEach((node) => {
       node.textContent = translate(node.dataset.i18n);
     });
@@ -106,7 +107,7 @@
     el("dictationButton").setAttribute("aria-label", translate("dictate"));
     el("sendButton").setAttribute("aria-label", translate("send"));
     el("voiceChatButton").textContent = translate("voiceChat");
-    el("messageInput").placeholder = language() === "English" ? "Message GLOBAL AI" : translate("send");
+    el("messageInput").placeholder = "Message GLOBAL AI";
   }
 
   function toast(message, isError = false) {
@@ -340,13 +341,9 @@
     el("profileName").value = currentProfile.display_name;
     el("profileEmail").textContent = user.email || (user.is_anonymous ? "Guest session" : "");
     const identity = user.is_anonymous ? "Guest session" : user.email;
-    el("topUser").textContent = identity || "";
-    el("sidebarUser").replaceChildren();
-    const name = document.createElement("strong");
-    name.textContent = currentProfile.display_name;
-    const email = document.createElement("small");
-    email.textContent = identity || "";
-    el("sidebarUser").append(name, email);
+    el("sidebarUser").querySelector(".profile-avatar").textContent = (currentProfile.display_name || "U").trim().charAt(0).toUpperCase();
+    el("sidebarUser").querySelector("strong").textContent = currentProfile.display_name;
+    el("sidebarUser").querySelector("small").textContent = "Profile & account";
     if (user.is_anonymous) {
       const guestBadge = document.createElement("span");
       guestBadge.className = "guest-pill";
@@ -576,6 +573,7 @@
     }
     currentProfile.display_name = displayName;
     el("sidebarUser").querySelector("strong").textContent = displayName;
+    el("sidebarUser").querySelector(".profile-avatar").textContent = displayName.charAt(0).toUpperCase();
     el("profileStatus").textContent = "Profile saved.";
   }
 
@@ -820,6 +818,7 @@
       actions.className = "reply-tools";
       actions.append(
         replyAction("Copy", "copy", () => copyText(item.content)),
+        replyAction("Download", "save", () => downloadAnswer(item)),
         replyAction("Good", "good", () => setFeedback(item, item.feedback === "good" ? null : "good"), item.feedback === "good"),
         replyAction("Bad", "bad", () => setFeedback(item, item.feedback === "bad" ? null : "bad"), item.feedback === "bad"),
         replyAction(speakingMessageId === item.id ? "Stop reading" : "Read aloud", speakingMessageId === item.id ? "stop" : "speaker", () => toggleReadAloud(item)),
@@ -897,6 +896,21 @@
     }
   }
 
+  function speechLocale(text) { return detectLanguage(text) === "Urdu" ? "ur-PK" : "en-US"; }
+
+  function downloadAnswer(message) {
+    const blob = new Blob([message.content || ""], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "global-ai-answer.txt";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    toast("Answer downloaded.");
+  }
+
   function speak(text, thenListen = false, messageId = null) {
     if (!("speechSynthesis" in window)) {
       toast("Read Aloud is not available in this browser.", true);
@@ -905,10 +919,14 @@
     window.speechSynthesis.cancel();
     speakingMessageId = messageId;
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = LANGUAGES[language()].speech;
-    const voices = window.speechSynthesis.getVoices();
-    const voice = voices.find((candidate) => candidate.lang.toLowerCase().startsWith(LANGUAGES[language()].code));
-    if (voice) utterance.voice = voice;
+    utterance.lang = speechLocale(text);
+    const prefix = detectLanguage(text) === "Urdu" ? "ur" : "en";
+    const chooseVoice = () => {
+      const voice = window.speechSynthesis.getVoices().find((candidate) => candidate.lang.toLowerCase().startsWith(prefix));
+      if (voice) utterance.voice = voice;
+    };
+    chooseVoice();
+    window.speechSynthesis.onvoiceschanged = chooseVoice;
     utterance.onend = () => {
       speakingMessageId = null;
       if (thenListen && voiceChatActive && !voiceChatMuted) {
@@ -1081,13 +1099,14 @@
       } else {
         await supabaseClient.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversation.id);
       }
+      activeLanguage = detectLanguage(text);
       const response = await fetch("/chat", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${(await supabaseClient.auth.getSession()).data.session?.access_token || ""}`
         },
-        body: JSON.stringify({ conversationId: conversation.id, messageId, language: language(), assistant: activeAssistant })
+        body: JSON.stringify({ conversationId: conversation.id, messageId, language: "Auto", assistant: activeAssistant })
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Chat request failed.");
@@ -1151,7 +1170,7 @@
     instance.continuous = true;
     instance.interimResults = true;
     instance.maxAlternatives = 1;
-    instance.lang = LANGUAGES[language()].speech;
+    instance.lang = /^(ur|ur-pk)/i.test(navigator.language || "") ? "ur-PK" : "en-US";
     instance.onresult = (event) => handleRecognitionResult(event, mode);
     instance.onerror = (event) => handleRecognitionError(event, mode);
     instance.onend = () => handleRecognitionEnd(mode);
@@ -1337,11 +1356,7 @@
     el("voiceMuteButton").addEventListener("click", toggleVoiceMute);
     el("voiceStopButton").addEventListener("click", stopVoiceChat);
     el("voiceExitButton").addEventListener("click", exitVoiceChat);
-    el("language").addEventListener("change", () => {
-      localStorage.setItem("globalAiLanguage", language());
-      applyLanguage();
-      setAuthMode(authMode);
-    });
+    el("sidebarUser").addEventListener("click", () => switchView("settings"));
     document.querySelectorAll(".nav-btn[data-view]").forEach((button) => button.addEventListener("click", () => switchView(button.dataset.view)));
     document.querySelectorAll(".assistant-nav").forEach((button) => button.addEventListener("click", () => {
       activeAssistant = button.dataset.assistant;
@@ -1363,8 +1378,6 @@
   }
 
   async function boot() {
-    const savedLanguage = localStorage.getItem("globalAiLanguage");
-    if (savedLanguage && LANGUAGES[savedLanguage]) el("language").value = savedLanguage;
     applyLanguage();
     bindEvents();
     await initSupabase();
