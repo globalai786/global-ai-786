@@ -132,9 +132,7 @@ app.post("/chat", async (req, res) => {
   const conversationId = req.body?.conversationId;
   const messageId = req.body?.messageId;
 
-  const language = typeof req.body?.language === "string"
-    ? req.body.language
-    : "English";
+  const language = "Auto";
 
   const requestedAssistant = typeof req.body?.assistant === "string"
     ? req.body.assistant
@@ -296,18 +294,8 @@ app.post("/chat", async (req, res) => {
       latest.parts.push(...imageParts);
     }
 
-    const supportedLanguages = new Set([
-      "English",
-      "Urdu",
-      "Pashto",
-      "Hindko",
-      "French",
-      "Arabic"
-    ]);
-
-    const selectedLanguage = supportedLanguages.has(language)
-      ? language
-      : "English";
+    const latestUserText = String(currentMessage.content || "");
+    const selectedLanguage = /[\u0600-\u06FF]/.test(latestUserText) ? "Urdu" : "English";
 
     const supportedAssistants = new Set([
       "General",
@@ -326,7 +314,7 @@ app.post("/chat", async (req, res) => {
     const systemInstruction = [
       "You are GLOBAL AI, a clear and helpful assistant.",
       `The selected assistant is ${selectedAssistant}.`,
-      `Reply in ${selectedLanguage}.`,
+      `Reply in the same language as the user's latest message. The detected language is ${selectedLanguage}; if the user writes Urdu, reply in natural Urdu script; if English, reply in English.`,
       "Be concise when appropriate, explain uncertainty, and do not claim unavailable tools or services."
     ].join(" ");
 
