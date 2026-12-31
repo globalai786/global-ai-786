@@ -148,7 +148,8 @@
     passwordInput.closest(".field").hidden = false;
     passwordInput.minLength = isSignup || recovery ? 8 : 1;
     el("forgotPassword").hidden = isSignup || recovery;
-    el("guestButton").hidden = recovery;
+    const guestButton = el("guestButton");
+    if (guestButton) guestButton.hidden = recovery;
     el("authHeading").textContent = recovery ? "Choose a new password" : isSignup ? translate("signupHeading") : translate("loginHeading");
     el("authSubtitle").textContent = recovery ? "Set a new password for your account." : isSignup ? translate("signupSubtitle") : translate("loginSubtitle");
     el("authSubmit").textContent = recovery ? "Update password" : translate(isSignup ? "signup" : "login");
