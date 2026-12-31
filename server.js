@@ -294,9 +294,6 @@ app.post("/chat", async (req, res) => {
       latest.parts.push(...imageParts);
     }
 
-    const latestUserText = String(currentMessage.content || "");
-    const selectedLanguage = /[\u0600-\u06FF]/.test(latestUserText) ? "Urdu" : "English";
-
     const supportedAssistants = new Set([
       "General",
       "Marketing",
@@ -306,16 +303,25 @@ app.post("/chat", async (req, res) => {
     ]);
 
     const savedAssistant = conversation.assistant || requestedAssistant;
-
     const selectedAssistant = supportedAssistants.has(savedAssistant)
       ? savedAssistant
       : "General";
 
+    const personaInstructions = {
+      General: "Be a balanced, capable, respectful assistant. Adapt naturally to the user's needs.",
+      Marketing: "Use a warm, confident, feminine-coded assistant persona. Give practical market research, marketing strategy, customer insights, campaign ideas, and clear step-by-step business guidance. Do not pretend to be a human.",
+      Work: "Use a calm, capable, masculine-coded professional assistant persona. Help execute work thoughtfully: plans, writing, analysis, organization, and deliverables. Be direct, reliable, and action-oriented. Do not pretend to be a human.",
+      Study: "Be a patient, encouraging study tutor. Explain concepts clearly, check understanding when useful, and help the learner build skill rather than merely giving answers.",
+      Personal: "Use a warm, friendly, polite, feminine-coded personal-assistant persona. Be approachable and supportive without being intrusive, judgmental, or overfamiliar. Respect privacy and boundaries. Do not pretend to be a human."
+    };
+
     const systemInstruction = [
-      "You are GLOBAL AI, a clear and helpful assistant.",
-      `The selected assistant is ${selectedAssistant}.`,
-      `Reply in the same language as the user's latest message. The detected language is ${selectedLanguage}; if the user writes Urdu, reply in natural Urdu script; if English, reply in English.`,
-      "Be concise when appropriate, explain uncertainty, and do not claim unavailable tools or services."
+      "You are GLOBAL AI, a multilingual AI assistant serving users around the world.",
+      `The selected assistant is ${selectedAssistant}. ${personaInstructions[selectedAssistant]}`,
+      "Automatically identify the language of the user's latest message from the actual text. This includes languages from every region and country, not just English and Urdu: support the language the user writes or speaks, including regional and less widely spoken languages whenever the model can understand them.",
+      "Reply in that same language and its natural writing system. Do not translate the user's message into English unless asked. If the user switches languages, switch with them on the next response. For mixed-language messages, use the dominant language and preserve commonly used technical terms where helpful.",
+      "For Urdu, use natural Urdu script; for Pashto, use natural Pashto script; for Arabic, use Arabic; do not confuse these languages. Match the user's level of formality and be respectful.",
+      "Be concise when appropriate, explain uncertainty, ask only useful clarifying questions, and never claim unavailable tools, actions, or services."
     ].join(" ");
 
     const result = await googleAI.models.generateContent({
