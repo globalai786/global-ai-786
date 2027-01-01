@@ -263,7 +263,41 @@
       .assistant-card:before{left:12px;top:15px}
     }
 
-  </style>
+  
+    /* Mobile-first premium polish */
+    @media(max-width:650px){
+      .topbar{position:relative;z-index:20;background:rgba(255,255,255,.96);backdrop-filter:blur(14px);box-shadow:0 3px 18px rgba(27,45,78,.045)}
+      .mobile-menu{width:42px;height:42px;flex:0 0 42px;border-radius:13px;border-color:#e0e7f2;background:linear-gradient(145deg,#fff,#f5f8ff);box-shadow:0 3px 10px rgba(35,57,96,.07);touch-action:manipulation}
+      .mobile-menu:active{transform:scale(.96);background:#edf3ff}
+      .sidebar{z-index:50;width:min(86vw,330px);padding:20px 15px calc(22px + env(safe-area-inset-bottom));border-inline-end:1px solid #e5eaf3;background:linear-gradient(165deg,#fff 0%,#f6f8fd 100%);box-shadow:18px 0 48px rgba(19,34,62,.16);overscroll-behavior:contain}
+      [dir="rtl"] .sidebar{box-shadow:-18px 0 48px rgba(19,34,62,.16)}
+      .sidebar.open{box-shadow:0 0 0 100vmax rgba(16,27,48,.46),18px 0 48px rgba(19,34,62,.16)}
+      [dir="rtl"] .sidebar.open{box-shadow:0 0 0 100vmax rgba(16,27,48,.46),-18px 0 48px rgba(19,34,62,.16)}
+      .sidebar .brand{padding:5px 8px 17px;margin-bottom:4px}
+      .nav-btn{min-height:47px;padding:11px 13px;border-radius:13px;font-size:13px;touch-action:manipulation}
+      .nav-btn:active,.assistant-card:active{transform:scale(.985)}
+      .nav-heading{padding:9px 11px 7px;font-size:10px;letter-spacing:1.35px}
+      .main{background:#fff}
+      .welcome{padding:clamp(28px,7vh,48px) 16px 22px}
+      .welcome-kicker{font-size:9px;letter-spacing:1px}
+      .welcome h1{line-height:1.16;letter-spacing:-1.15px}
+      .welcome p{max-width:340px;margin-inline:auto;line-height:1.65}
+      .assistant-cards{gap:10px}
+      .assistant-card{min-height:112px;padding:48px 12px 13px;border:1px solid #e4eaf4;background:linear-gradient(145deg,#fff,#f9fbff);box-shadow:0 5px 16px rgba(27,45,78,.045)}
+      .assistant-card:before{width:29px;height:29px;border-radius:10px}
+      .assistant-card strong{font-size:12px;line-height:1.4}
+      .assistant-card small{font-size:10px;line-height:1.5}
+      .messages{width:calc(100% - 22px);gap:15px}
+      .message{line-height:1.65;overflow-wrap:anywhere}
+      .composer-wrap{padding:9px 10px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(0deg,#fff 78%,rgba(255,255,255,.94))}
+      .composer{border-radius:21px;border-color:#dce5f2;box-shadow:0 8px 28px rgba(27,45,78,.10)}
+      .composer .circle-btn,.composer .send-btn{width:42px;height:42px;flex-basis:42px;border-radius:14px}
+      .composer textarea{line-height:1.5}
+      .reply-tools{border-color:#edf0f5;background:#fff}
+      .reply-tool{min-height:38px}
+      .panel{padding:24px 15px calc(34px + env(safe-area-inset-bottom))}
+    }
+</style>
 </head>
 <body>
   <section id="authScreen" class="auth-screen">
@@ -321,7 +355,7 @@
 
     <main id="main" class="main">
       <header class="topbar">
-        <div class="topbar-left"><button id="mobileMenu" class="mobile-menu" type="button" aria-label="Open navigation"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div id="topTitle" class="top-title">GLOBAL AI 786</div></div>
+        <div class="topbar-left"><button id="mobileMenu" class="mobile-menu" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div id="topTitle" class="top-title">GLOBAL AI 786</div></div>
         <div class="topbar-actions"><span class="online-dot" aria-label="Online"></span></div>
       </header>
 
@@ -340,6 +374,6 @@
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <div id="modalBackdrop" class="modal-backdrop" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><h2 id="modalTitle"></h2><p id="modalText"></p><div id="modalActions" class="modal-actions"></div></div></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/app.js?v=20270101-readaloud3" defer></script>
+  <script src="/app.js?v=20270101-mobilemenu4" defer></script>
 </body>
 </html>
