@@ -141,7 +141,8 @@
     el("attachButton").setAttribute("aria-label", translate("attach"));
     el("dictationButton").setAttribute("aria-label", translate("dictate"));
     el("sendButton").setAttribute("aria-label", translate("send"));
-    el("voiceChatButton").textContent = translate("voiceChat");
+    const legacyVoiceButton = el("voiceChatButton");
+    if (legacyVoiceButton) legacyVoiceButton.textContent = translate("voiceChat");
     el("messageInput").placeholder = "Message GLOBAL AI 786";
   }
 
@@ -1346,11 +1347,15 @@
   }
 
   function updateVoiceChatControls() {
-    el("voiceMicButton").textContent = voiceChatActive ? (voiceChatMuted ? "Microphone muted" : "Microphone on") : "Start microphone";
-    el("voiceMicButton").disabled = voiceChatActive;
-    el("voiceMuteButton").disabled = !voiceChatActive;
-    el("voiceMuteButton").textContent = voiceChatMuted ? "Unmute" : "Mute";
-    el("voiceStopButton").disabled = !voiceChatActive && !window.speechSynthesis?.speaking;
+    if (el("voiceMicButton")) {
+      el("voiceMicButton").textContent = voiceChatActive ? (voiceChatMuted ? "Microphone muted" : "Microphone on") : "Start microphone";
+      el("voiceMicButton").disabled = voiceChatActive;
+    }
+    if (el("voiceMuteButton")) {
+      el("voiceMuteButton").disabled = !voiceChatActive;
+      el("voiceMuteButton").textContent = voiceChatMuted ? "Unmute" : "Mute";
+    }
+    if (el("voiceStopButton")) el("voiceStopButton").disabled = !voiceChatActive && !window.speechSynthesis?.speaking;
     el("voiceOrb").classList.toggle("active", voiceChatActive && !voiceChatMuted);
   }
 
@@ -1429,10 +1434,10 @@
         sendMessage();
       }
     });
-    el("voiceMicButton").addEventListener("click", toggleVoiceChatMic);
-    el("voiceMuteButton").addEventListener("click", toggleVoiceMute);
-    el("voiceStopButton").addEventListener("click", stopVoiceChat);
-    el("voiceExitButton").addEventListener("click", exitVoiceChat);
+    if (el("voiceMicButton")) el("voiceMicButton").addEventListener("click", toggleVoiceChatMic);
+    if (el("voiceMuteButton")) el("voiceMuteButton").addEventListener("click", toggleVoiceMute);
+    if (el("voiceStopButton")) el("voiceStopButton").addEventListener("click", stopVoiceChat);
+    if (el("voiceExitButton")) el("voiceExitButton").addEventListener("click", exitVoiceChat);
     el("sidebarUser").addEventListener("click", () => switchView("settings"));
     document.querySelectorAll(".nav-btn[data-view]").forEach((button) => button.addEventListener("click", () => switchView(button.dataset.view)));
     document.querySelectorAll(".assistant-nav").forEach((button) => button.addEventListener("click", () => {
