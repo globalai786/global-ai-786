@@ -975,15 +975,16 @@
     const utterance = new SpeechSynthesisUtterance(cleanText);
     const locale = speechLocale(cleanText);
     utterance.lang = locale;
-    utterance.rate = 1;
-    utterance.pitch = 1;
+    const isFemaleVoice = preference === "female";
+    utterance.rate = isFemaleVoice ? 0.96 : preference === "male" ? 0.94 : 0.98;
+    utterance.pitch = isFemaleVoice ? 1.08 : preference === "male" ? 0.94 : 1;
     const prefix = locale.toLowerCase().split("-")[0];
     const preference = ["Work", "Study"].includes(activeAssistant) ? "male" : ["Marketing", "Personal"].includes(activeAssistant) ? "female" : "";
     const chooseVoice = () => {
       const voices = synth.getVoices();
       const matching = voices.filter((candidate) => candidate.lang.toLowerCase().startsWith(prefix));
       const genderMatch = preference && matching.find((candidate) => new RegExp(preference === "female" ? "female|woman|zira|samantha|susan|victoria|aria|jenny" : "male|man|david|mark|guy|daniel|alex", "i").test(candidate.name));
-      const voice = genderMatch || matching[0];
+      const voice = genderMatch || matching.find((candidate) => candidate.default) || matching[0];
       if (voice) utterance.voice = voice;
     };
     chooseVoice();
@@ -1453,8 +1454,22 @@
       el("topTitle").textContent = `${activeAssistant} Assistant`;
       messageInput.focus();
     }));
-    el("mobileMenu").addEventListener("click", () => el("sidebar").classList.toggle("open"));
-    el("main")?.addEventListener("click", () => el("sidebar").classList.remove("open"));
+    el("mobileMenu").addEventListener("click", (event) => {
+      event.stopPropagation();
+      const sidebar = el("sidebar");
+      const isOpen = sidebar.classList.toggle("open");
+      el("mobileMenu").setAttribute("aria-expanded", String(isOpen));
+    });
+    el("main")?.addEventListener("click", () => {
+      el("sidebar").classList.remove("open");
+      el("mobileMenu").setAttribute("aria-expanded", "false");
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        el("sidebar").classList.remove("open");
+        el("mobileMenu").setAttribute("aria-expanded", "false");
+      }
+    });
     el("modalBackdrop").addEventListener("click", (event) => { if (event.target === el("modalBackdrop")) closeModal(); });
     window.addEventListener("beforeunload", () => {
       stopDictation();
