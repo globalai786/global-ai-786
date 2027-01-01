@@ -852,7 +852,6 @@
       const actions = document.createElement("div");
       actions.className = "reply-tools";
       actions.append(
-        replyAction("Voice", "mic", () => startVoiceChat()),
         replyAction(speakingMessageId === item.id ? "Stop reading" : "Read aloud", speakingMessageId === item.id ? "stop" : "speaker", () => toggleReadAloud(item)),
         replyAction("Download", "download", () => downloadAnswer(item)),
         replyAction(item.saved ? "Saved" : "Save", "save", () => toggleSaved(item), Boolean(item.saved)),
@@ -959,27 +958,34 @@
   }
 
   function speak(text, thenListen = false, messageId = null) {
-    if (!("speechSynthesis" in window)) {
-      toast("Read Aloud is not available in this browser.", true);
+    if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+      toast("Read Aloud is not supported by this browser. Try an updated Chrome or Edge browser.", true);
       return;
     }
-    window.speechSynthesis.cancel();
+    const cleanText = String(text || "").trim();
+    if (!cleanText) {
+      toast("There is no text to read yet.", true);
+      return;
+    }
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    synth.resume();
     speakingMessageId = messageId;
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = speechLocale(text);
-    const locale = speechLocale(text);
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+    const locale = speechLocale(cleanText);
     utterance.lang = locale;
+    utterance.rate = 1;
+    utterance.pitch = 1;
     const prefix = locale.toLowerCase().split("-")[0];
     const preference = ["Work", "Study"].includes(activeAssistant) ? "male" : ["Marketing", "Personal"].includes(activeAssistant) ? "female" : "";
     const chooseVoice = () => {
-      const voices = window.speechSynthesis.getVoices();
+      const voices = synth.getVoices();
       const matching = voices.filter((candidate) => candidate.lang.toLowerCase().startsWith(prefix));
       const genderMatch = preference && matching.find((candidate) => new RegExp(preference === "female" ? "female|woman|zira|samantha|susan|victoria|aria|jenny" : "male|man|david|mark|guy|daniel|alex", "i").test(candidate.name));
       const voice = genderMatch || matching[0];
       if (voice) utterance.voice = voice;
     };
     chooseVoice();
-    window.speechSynthesis.onvoiceschanged = chooseVoice;
     utterance.onend = () => {
       speakingMessageId = null;
       if (thenListen && voiceChatActive && !voiceChatMuted) {
@@ -990,16 +996,33 @@
       }
       if (currentView === "chat") renderMessages();
     };
-    utterance.onerror = () => {
+    utterance.onerror = (event) => {
       speakingMessageId = null;
       if (thenListen && voiceChatActive && !voiceChatMuted) {
         voiceTurnBusy = false;
         startRecognition("voice");
       }
       if (currentView === "chat") renderMessages();
-      toast("Read Aloud could not play on this device.", true);
+      if (event.error !== "canceled" && event.error !== "interrupted") toast("Read Aloud could not start. Check your device volume and browser speech settings.", true);
     };
-    window.speechSynthesis.speak(utterance);
+    // Some Chromium browsers return an empty voice list until it has loaded.
+    if (!synth.getVoices().length) {
+      const onVoices = () => {
+        chooseVoice();
+        synth.onvoiceschanged = null;
+      };
+      synth.onvoiceschanged = onVoices;
+    }
+    window.setTimeout(() => {
+      try {
+        synth.resume();
+        synth.speak(utterance);
+      } catch {
+        speakingMessageId = null;
+        if (currentView === "chat") renderMessages();
+        toast("Read Aloud could not start on this device.", true);
+      }
+    }, 80);
   }
 
   function toggleReadAloud(message) {
@@ -1406,7 +1429,6 @@
         sendMessage();
       }
     });
-    el("voiceChatButton").addEventListener("click", startVoiceChat);
     el("voiceMicButton").addEventListener("click", toggleVoiceChatMic);
     el("voiceMuteButton").addEventListener("click", toggleVoiceMute);
     el("voiceStopButton").addEventListener("click", stopVoiceChat);
