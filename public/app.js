@@ -143,7 +143,7 @@
     el("sendButton").setAttribute("aria-label", translate("send"));
     const legacyVoiceButton = el("voiceChatButton");
     if (legacyVoiceButton) legacyVoiceButton.textContent = translate("voiceChat");
-    el("messageInput").placeholder = "Message GLOBAL AI 786";
+    el("messageInput").placeholder = "Message GLOBAL AI";
   }
 
   function toast(message, isError = false) {
@@ -623,8 +623,8 @@
     const ids = { chat: "chatView", history: "historyView", gallery: "galleryView", saved: "savedView", settings: "settingsView", voice: "voiceView" };
     Object.entries(ids).forEach(([name, id]) => { el(id).hidden = name !== view; });
     document.querySelectorAll(".nav-btn[data-view]").forEach((button) => button.classList.toggle("active", button.dataset.view === view));
-    const titles = { chat: currentConversation?.title || "GLOBAL AI 786", history: "Chat history", gallery: "Gallery", saved: "Saved answers", settings: "Settings", voice: "Voice chat" };
-    el("topTitle").textContent = titles[view] || "GLOBAL AI 786";
+    const titles = { chat: currentConversation?.title || "GLOBAL AI", history: "Chat history", gallery: "Gallery", saved: "Saved answers", settings: "Settings", voice: "Voice chat" };
+    el("topTitle").textContent = titles[view] || "GLOBAL AI";
     el("sidebar").classList.remove("open");
   }
 
@@ -660,7 +660,7 @@
     renderMessages();
     switchView("chat");
     el("welcome").hidden = currentMessages.length > 0;
-    messageInput.placeholder = `Message ${conversation.assistant === "General" ? "GLOBAL AI 786" : `${conversation.assistant} Assistant`}…`;
+    messageInput.placeholder = `Message ${conversation.assistant === "General" ? "GLOBAL AI" : `${conversation.assistant} Assistant`}…`;
   }
 
   async function renderHistory() {
@@ -807,6 +807,27 @@
     return svg;
   }
 
+  let thinkingNode = null;
+
+  function showThinking() {
+    if (thinkingNode) thinkingNode.remove();
+    thinkingNode = document.createElement("div");
+    thinkingNode.className = "thinking";
+    thinkingNode.setAttribute("role", "status");
+    const spinner = document.createElement("span");
+    spinner.className = "spinner";
+    const label = document.createElement("span");
+    label.textContent = "Thinking…";
+    thinkingNode.append(spinner, label);
+    messagesNode.append(thinkingNode);
+    messagesNode.scrollTop = messagesNode.scrollHeight;
+  }
+
+  function hideThinking() {
+    if (thinkingNode) thinkingNode.remove();
+    thinkingNode = null;
+  }
+
   function renderMessages() {
     messagesNode.replaceChildren();
     el("welcome").hidden = currentMessages.length > 0;
@@ -824,8 +845,8 @@
         const mark = document.createElement("span");
         mark.className = "ai-mark";
         mark.textContent = "G";
-        header.append(mark, document.createTextNode("GLOBAL AI 786"));
-      } else header.textContent = "GLOBAL AI 786";
+        header.append(mark, document.createTextNode("GLOBAL AI"));
+      } else header.textContent = "GLOBAL AI";
       wrapper.append(header);
     }
     const body = document.createElement("div");
@@ -1180,6 +1201,7 @@
       }));
       currentMessages.push({ id: messageId, conversation_id: conversation.id, user_id: currentUser.id, role: "user", content: userContent, attachments: attachmentDisplay });
       renderMessages();
+      showThinking();
       messageInput.value = "";
       selectedFiles = [];
       renderAttachmentPreviews();
@@ -1203,6 +1225,7 @@
         body: JSON.stringify({ conversationId: conversation.id, messageId, language: "Auto", assistant: activeAssistant })
       });
       const payload = await response.json();
+      hideThinking();
       if (!response.ok) throw new Error(payload.error || "Chat request failed.");
       const assistantMessage = {
         id: uuid(), conversation_id: conversation.id, user_id: currentUser.id, role: "assistant", content: payload.reply
@@ -1214,6 +1237,7 @@
       await renderHistory();
       if (options.voiceTurn) speak(payload.reply, true);
     } catch (error) {
+      hideThinking();
       if (insertedMessage && !attachmentRowsPersisted) {
         await supabaseClient.from("messages").delete().eq("id", messageId).eq("user_id", currentUser.id);
       }
@@ -1230,6 +1254,7 @@
       sending = false;
       el("sendButton").disabled = false;
       el("composerStatus").textContent = "";
+      hideThinking();
       messagesNode.scrollTop = messagesNode.scrollHeight;
     }
   }
