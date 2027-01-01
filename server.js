@@ -324,7 +324,7 @@ app.post("/chat", async (req, res) => {
       "Be concise when appropriate, explain uncertainty, ask only useful clarifying questions, and never claim unavailable tools, actions, or services."
     ].join(" ");
 
-    const result = await googleAI.models.generateContent({
+    const stream = await googleAI.models.generateContentStream({
       model: modelName,
       contents,
       config: {
@@ -333,19 +333,38 @@ app.post("/chat", async (req, res) => {
       }
     });
 
-    const reply = result.text?.trim();
+    res.status(200);
+    res.set({
+      "Content-Type": "application/x-ndjson; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+      "X-Accel-Buffering": "no"
+    });
 
-    if (!reply) {
+    let reply = "";
+    for await (const chunk of stream) {
+      const piece = chunk.text || "";
+      if (!piece) continue;
+      reply += piece;
+      res.write(JSON.stringify({ text: piece }) + "\n");
+    }
+
+    if (!reply.trim()) {
       throw new Error("The AI returned an empty response.");
     }
 
-    return res.json({ reply });
+    return res.end();
 
   } catch (error) {
     console.error(
       "Chat request failed:",
       error?.message || "unknown error"
     );
+
+    if (res.headersSent) {
+      return res.end(JSON.stringify({
+        error: "GLOBAL AI could not complete that response. Please try again."
+      }) + "\n");
+    }
 
     return res.status(502).json({
       error: "GLOBAL AI could not complete that response. Please try again."
