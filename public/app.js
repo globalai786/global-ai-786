@@ -16,12 +16,12 @@
     Arabic: { code: "ar", dir: "rtl", speech: "ar-SA" }
   };
   const TRANSLATIONS = {
-    English: { login: "Log in", signup: "Sign up", newChat: "New chat", workspace: "Workspace", aiChat: "AI Chat", gallery: "Gallery", history: "Chat history", assistants: "Assistants", marketing: "Market assistant", work: "Work assistant", study: "Study assistant", personal: "Personal assistant", account: "Account", savedAnswers: "Saved answers", settings: "Settings", logout: "Log out", attach: "Attach images", dictate: "Start voice typing", send: "Send message", voiceChat: "Start voice chat", guest: "Continue as guest", loginHeading: "Welcome to GLOBAL AI", loginSubtitle: "Sign in to continue to your workspace.", signupHeading: "Create your GLOBAL AI account", signupSubtitle: "Create an account to sync your chats, images, and saved answers.", name: "Your name", email: "Email", password: "Password", forgot: "Forgot password?", show: "Show", hide: "Hide" },
-    Urdu: { login: "لاگ اِن", signup: "اکاؤنٹ بنائیں", newChat: "نئی گفتگو", workspace: "ورک اسپیس", aiChat: "اے آئی چیٹ", gallery: "گیلری", history: "گفتگو کی تاریخ", assistants: "معاونین", marketing: "مارکیٹنگ معاون", work: "کام کا معاون", study: "تعلیم کا معاون", personal: "ذاتی معاون", account: "اکاؤنٹ", savedAnswers: "محفوظ جوابات", settings: "ترتیبات", logout: "لاگ آؤٹ", attach: "تصاویر منسلک کریں", dictate: "آواز سے لکھیں", send: "پیغام بھیجیں", voiceChat: "وائس چیٹ شروع کریں", guest: "مہمان کے طور پر جاری رکھیں", loginHeading: "GLOBAL AI میں خوش آمدید", loginSubtitle: "اپنے ورک اسپیس میں جانے کے لیے لاگ اِن کریں۔", signupHeading: "GLOBAL AI اکاؤنٹ بنائیں", signupSubtitle: "اپنی گفتگو، تصاویر اور محفوظ جوابات ہم آہنگ کرنے کے لیے اکاؤنٹ بنائیں۔", name: "آپ کا نام", email: "ای میل", password: "پاس ورڈ", forgot: "پاس ورڈ بھول گئے؟", show: "دکھائیں", hide: "چھپائیں" },
+    English: { login: "Log in", signup: "Sign up", newChat: "New chat", workspace: "Workspace", aiChat: "AI Chat", gallery: "Gallery", history: "Chat history", assistants: "Assistants", marketing: "Market assistant", work: "Work assistant", study: "Study assistant", personal: "Personal assistant", account: "Account", savedAnswers: "Saved answers", settings: "Settings", logout: "Log out", attach: "Attach images", dictate: "Start voice typing", send: "Send message", voiceChat: "Start voice chat", guest: "Continue as guest", loginHeading: "Welcome to Global AI", loginSubtitle: "Sign in to continue to your workspace.", signupHeading: "Create your Global AI account", signupSubtitle: "Create an account to sync your chats, images, and saved answers.", name: "Your name", email: "Email", password: "Password", forgot: "Forgot password?", show: "Show", hide: "Hide" },
+    Urdu: { login: "لاگ اِن", signup: "اکاؤنٹ بنائیں", newChat: "نئی گفتگو", workspace: "ورک اسپیس", aiChat: "اے آئی چیٹ", gallery: "گیلری", history: "گفتگو کی تاریخ", assistants: "معاونین", marketing: "مارکیٹنگ معاون", work: "کام کا معاون", study: "تعلیم کا معاون", personal: "ذاتی معاون", account: "اکاؤنٹ", savedAnswers: "محفوظ جوابات", settings: "ترتیبات", logout: "لاگ آؤٹ", attach: "تصاویر منسلک کریں", dictate: "آواز سے لکھیں", send: "پیغام بھیجیں", voiceChat: "وائس چیٹ شروع کریں", guest: "مہمان کے طور پر جاری رکھیں", loginHeading: "Global AI میں خوش آمدید", loginSubtitle: "اپنے ورک اسپیس میں جانے کے لیے لاگ اِن کریں۔", signupHeading: "Global AI اکاؤنٹ بنائیں", signupSubtitle: "اپنی گفتگو، تصاویر اور محفوظ جوابات ہم آہنگ کرنے کے لیے اکاؤنٹ بنائیں۔", name: "آپ کا نام", email: "ای میل", password: "پاس ورڈ", forgot: "پاس ورڈ بھول گئے؟", show: "دکھائیں", hide: "چھپائیں" },
     Pashto: { login: "ننوتل", signup: "حساب جوړول", newChat: "نوې خبرې", workspace: "کاري ځای", aiChat: "AI خبرې", gallery: "ګالري", history: "د خبرو تاریخ", assistants: "مرستندویان", marketing: "د بازار موندنې مرستیال", work: "د کار مرستیال", study: "د زده کړې مرستیال", personal: "شخصي مرستیال", account: "حساب", savedAnswers: "خوندي ځوابونه", settings: "تنظیمات", logout: "وتل", attach: "انځورونه ورزیات کړئ", dictate: "غږ لیکل پیل کړئ", send: "پیغام واستوئ", voiceChat: "غږیزې خبرې پیل کړئ", guest: "د مېلمه په توګه دوام ورکړئ" },
     Hindko: { login: "لاگ اِن", signup: "اکاؤنٹ بناؤ", newChat: "نئی گل بات", workspace: "کم دی تھاں", aiChat: "اے آئی گل بات", gallery: "گیلری", history: "گل بات دی تاریخ", assistants: "مددگار", marketing: "مارکیٹنگ مددگار", work: "کم دا مددگار", study: "پڑھائی دا مددگار", personal: "ذاتی مددگار", account: "اکاؤنٹ", savedAnswers: "بچائے جواب", settings: "ترتیباں", logout: "لاگ آؤٹ", attach: "تصویراں لاؤ", dictate: "آواز نال لکھو", send: "پیغام بھیجو", voiceChat: "وائس چیٹ شروع کرو", guest: "مہمان وانگ جاری رکھو" },
     French: { login: "Connexion", signup: "Créer un compte", newChat: "Nouvelle discussion", workspace: "Espace de travail", aiChat: "Discussion IA", gallery: "Galerie", history: "Historique", assistants: "Assistants", marketing: "Assistant marketing", work: "Assistant travail", study: "Assistant études", personal: "Assistant personnel", account: "Compte", savedAnswers: "Réponses enregistrées", settings: "Paramètres", logout: "Déconnexion", attach: "Ajouter des images", dictate: "Dicter un message", send: "Envoyer", voiceChat: "Démarrer la conversation vocale", guest: "Continuer comme invité" },
-    Arabic: { login: "تسجيل الدخول", signup: "إنشاء حساب", newChat: "محادثة جديدة", workspace: "مساحة العمل", aiChat: "محادثة الذكاء الاصطناعي", gallery: "المعرض", history: "سجل المحادثات", assistants: "المساعدون", marketing: "مساعد التسويق", work: "مساعد العمل", study: "مساعد الدراسة", personal: "المساعد الشخصي", account: "الحساب", savedAnswers: "الإجابات المحفوظة", settings: "الإعدادات", logout: "تسجيل الخروج", attach: "إرفاق الصور", dictate: "بدء الإملاء الصوتي", send: "إرسال الرسالة", voiceChat: "بدء المحادثة الصوتية", guest: "المتابعة كضيف", loginHeading: "مرحباً بك في GLOBAL AI", loginSubtitle: "سجّل الدخول للمتابعة إلى مساحة العمل.", signupHeading: "أنشئ حساب GLOBAL AI", signupSubtitle: "أنشئ حساباً لمزامنة محادثاتك وصورك وإجاباتك المحفوظة.", name: "اسمك", email: "البريد الإلكتروني", password: "كلمة المرور", forgot: "هل نسيت كلمة المرور؟", show: "إظهار", hide: "إخفاء" }
+    Arabic: { login: "تسجيل الدخول", signup: "إنشاء حساب", newChat: "محادثة جديدة", workspace: "مساحة العمل", aiChat: "محادثة الذكاء الاصطناعي", gallery: "المعرض", history: "سجل المحادثات", assistants: "المساعدون", marketing: "مساعد التسويق", work: "مساعد العمل", study: "مساعد الدراسة", personal: "المساعد الشخصي", account: "الحساب", savedAnswers: "الإجابات المحفوظة", settings: "الإعدادات", logout: "تسجيل الخروج", attach: "إرفاق الصور", dictate: "بدء الإملاء الصوتي", send: "إرسال الرسالة", voiceChat: "بدء المحادثة الصوتية", guest: "المتابعة كضيف", loginHeading: "مرحباً بك في Global AI", loginSubtitle: "سجّل الدخول للمتابعة إلى مساحة العمل.", signupHeading: "أنشئ حساب Global AI", signupSubtitle: "أنشئ حساباً لمزامنة محادثاتك وصورك وإجاباتك المحفوظة.", name: "اسمك", email: "البريد الإلكتروني", password: "كلمة المرور", forgot: "هل نسيت كلمة المرور؟", show: "إظهار", hide: "إخفاء" }
   };
 
   const el = (id) => document.getElementById(id);
@@ -143,7 +143,7 @@
     el("sendButton").setAttribute("aria-label", translate("send"));
     const legacyVoiceButton = el("voiceChatButton");
     if (legacyVoiceButton) legacyVoiceButton.textContent = translate("voiceChat");
-    el("messageInput").placeholder = "Message GLOBAL AI";
+    el("messageInput").placeholder = "Message Global AI";
   }
 
   function toast(message, isError = false) {
@@ -372,7 +372,7 @@
       id: user.id,
       display_name: user.is_anonymous
         ? "Guest"
-        : (user.user_metadata?.display_name || (user.email || "GLOBAL AI user").split("@")[0])
+        : (user.user_metadata?.display_name || (user.email || "Global AI user").split("@")[0])
     };
     el("profileName").value = currentProfile.display_name;
     el("profileEmail").textContent = user.email || (user.is_anonymous ? "Guest session" : "");
@@ -487,11 +487,11 @@
         localStorage.setItem("globalAiPendingGuestSignup", email);
         const { data, error } = await supabaseClient.auth.updateUser({
           email,
-          data: { display_name: displayName || "GLOBAL AI user" }
+          data: { display_name: displayName || "Global AI user" }
         });
         if (error) throw error;
         const { error: profileError } = await supabaseClient.from("profiles").update({
-          display_name: displayName || "GLOBAL AI user",
+          display_name: displayName || "Global AI user",
           updated_at: new Date().toISOString()
         }).eq("id", currentUser.id);
         if (profileError) throw profileError;
@@ -512,7 +512,7 @@
           email,
           password,
           options: {
-            data: { display_name: displayName || "GLOBAL AI user" },
+            data: { display_name: displayName || "Global AI user" },
             emailRedirectTo: window.location.origin
           }
         });
@@ -623,8 +623,8 @@
     const ids = { chat: "chatView", history: "historyView", gallery: "galleryView", saved: "savedView", settings: "settingsView", voice: "voiceView" };
     Object.entries(ids).forEach(([name, id]) => { el(id).hidden = name !== view; });
     document.querySelectorAll(".nav-btn[data-view]").forEach((button) => button.classList.toggle("active", button.dataset.view === view));
-    const titles = { chat: currentConversation?.title || "GLOBAL AI", history: "Chat history", gallery: "Gallery", saved: "Saved answers", settings: "Settings", voice: "Voice chat" };
-    el("topTitle").textContent = titles[view] || "GLOBAL AI";
+    const titles = { chat: currentConversation?.title || "Global AI", history: "Chat history", gallery: "Gallery", saved: "Saved answers", settings: "Settings", voice: "Voice chat" };
+    el("topTitle").textContent = titles[view] || "Global AI";
     el("sidebar").classList.remove("open");
   }
 
@@ -660,7 +660,7 @@
     renderMessages();
     switchView("chat");
     el("welcome").hidden = currentMessages.length > 0;
-    messageInput.placeholder = `Message ${conversation.assistant === "General" ? "GLOBAL AI" : `${conversation.assistant} Assistant`}…`;
+    messageInput.placeholder = `Message ${conversation.assistant === "General" ? "Global AI" : `${conversation.assistant} Assistant`}…`;
   }
 
   async function renderHistory() {
@@ -845,8 +845,8 @@
         const mark = document.createElement("span");
         mark.className = "ai-mark";
         mark.textContent = "G";
-        header.append(mark, document.createTextNode("GLOBAL AI"));
-      } else header.textContent = "GLOBAL AI";
+        header.append(mark, document.createTextNode("Global AI"));
+      } else header.textContent = "Global AI";
       wrapper.append(header);
     }
     const body = document.createElement("div");
@@ -1271,7 +1271,7 @@
         id: uuid(), conversation_id: conversation.id, user_id: currentUser.id, role: "assistant", content: replyText
       };
       const { data: savedReply, error: saveError } = await supabaseClient.from("messages").insert(assistantMessage).select("*").single();
-      if (saveError) throw new Error("GLOBAL AI replied, but the response could not be saved. Please try again before leaving this chat.");
+      if (saveError) throw new Error("Global AI replied, but the response could not be saved. Please try again before leaving this chat.");
       currentMessages.push({ ...savedReply, saved: false });
       renderMessages();
       await renderHistory();
