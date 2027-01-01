@@ -852,12 +852,13 @@
       const actions = document.createElement("div");
       actions.className = "reply-tools";
       actions.append(
+        replyAction("Voice", "mic", () => startVoiceChat()),
         replyAction(speakingMessageId === item.id ? "Stop reading" : "Read aloud", speakingMessageId === item.id ? "stop" : "speaker", () => toggleReadAloud(item)),
         replyAction("Download", "download", () => downloadAnswer(item)),
-        replyAction("Good", "good", () => setFeedback(item, item.feedback === "good" ? null : "good"), item.feedback === "good"),
-        replyAction("Bad", "bad", () => setFeedback(item, item.feedback === "bad" ? null : "bad"), item.feedback === "bad"),
+        replyAction(item.saved ? "Saved" : "Save", "save", () => toggleSaved(item), Boolean(item.saved)),
         replyAction("Copy", "copy", () => copyText(item.content)),
-        replyAction(item.saved ? "Saved" : "Save", "save", () => toggleSaved(item), Boolean(item.saved))
+        replyAction("Good", "good", () => setFeedback(item, item.feedback === "good" ? null : "good"), item.feedback === "good"),
+        replyAction("Bad", "bad", () => setFeedback(item, item.feedback === "bad" ? null : "bad"), item.feedback === "bad")
       );
       wrapper.append(actions);
     }
@@ -969,7 +970,7 @@
     const locale = speechLocale(text);
     utterance.lang = locale;
     const prefix = locale.toLowerCase().split("-")[0];
-    const preference = activeAssistant === "Work" ? "male" : ["Marketing", "Personal"].includes(activeAssistant) ? "female" : "";
+    const preference = ["Work", "Study"].includes(activeAssistant) ? "male" : ["Marketing", "Personal"].includes(activeAssistant) ? "female" : "";
     const chooseVoice = () => {
       const voices = window.speechSynthesis.getVoices();
       const matching = voices.filter((candidate) => candidate.lang.toLowerCase().startsWith(prefix));
@@ -1414,12 +1415,14 @@
     document.querySelectorAll(".nav-btn[data-view]").forEach((button) => button.addEventListener("click", () => switchView(button.dataset.view)));
     document.querySelectorAll(".assistant-nav").forEach((button) => button.addEventListener("click", () => {
       activeAssistant = button.dataset.assistant;
+      document.querySelectorAll(".assistant-nav").forEach((item) => item.classList.toggle("active", item === button));
       newChat();
       currentConversation = null;
       el("topTitle").textContent = `${activeAssistant} Assistant`;
     }));
     document.querySelectorAll("[data-prompt-assistant]").forEach((button) => button.addEventListener("click", () => {
       activeAssistant = button.dataset.promptAssistant;
+      document.querySelectorAll(".assistant-nav").forEach((item) => item.classList.toggle("active", item.dataset.assistant === activeAssistant));
       el("topTitle").textContent = `${activeAssistant} Assistant`;
       messageInput.focus();
     }));
