@@ -974,8 +974,8 @@
     const voices = synth.getVoices();
     const matching = voices.filter((candidate) => candidate.lang?.toLowerCase().startsWith(prefix));
     const genderPattern = preference === "female"
-      ? /female|woman|zira|samantha|susan|victoria|aria|jenny|sonia|neerja/i
-      : /male|man|david|mark|guy|daniel|alex|ryan|thomas/i;
+      ? /female|woman|zira|samantha|susan|victoria|aria|jenny|sonia|neerja|ava|emma|olivia|linda|natasha|heera|priya|swara/i
+      : /male|man|david|mark|guy|daniel|alex|ryan|thomas|james|george|liam|andrew|aaron|ravi|amit/i;
     const chosenVoice = (preference && matching.find((candidate) => genderPattern.test(candidate.name)))
       || matching.find((candidate) => candidate.default)
       || matching[0]
@@ -1016,8 +1016,8 @@
       if (index >= queue.length) return finish();
       const utterance = new SpeechSynthesisUtterance(queue[index++]);
       utterance.lang = locale;
-      utterance.rate = isFemaleVoice ? 0.96 : preference === "male" ? 0.94 : 0.98;
-      utterance.pitch = isFemaleVoice ? 1.08 : preference === "male" ? 0.94 : 1;
+      utterance.rate = isFemaleVoice ? 0.97 : preference === "male" ? 0.95 : 0.98;
+      utterance.pitch = isFemaleVoice ? 1.12 : preference === "male" ? 0.92 : 1;
       if (chosenVoice) utterance.voice = chosenVoice;
       utterance.onend = () => {
         if (index < queue.length) window.setTimeout(playNext, 120);
