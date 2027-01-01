@@ -142,7 +142,7 @@
     el("dictationButton").setAttribute("aria-label", translate("dictate"));
     el("sendButton").setAttribute("aria-label", translate("send"));
     el("voiceChatButton").textContent = translate("voiceChat");
-    el("messageInput").placeholder = "Message GLOBAL AI";
+    el("messageInput").placeholder = "Message GLOBAL AI 786";
   }
 
   function toast(message, isError = false) {
@@ -622,8 +622,8 @@
     const ids = { chat: "chatView", history: "historyView", gallery: "galleryView", saved: "savedView", settings: "settingsView", voice: "voiceView" };
     Object.entries(ids).forEach(([name, id]) => { el(id).hidden = name !== view; });
     document.querySelectorAll(".nav-btn[data-view]").forEach((button) => button.classList.toggle("active", button.dataset.view === view));
-    const titles = { chat: currentConversation?.title || "GLOBAL AI", history: "Chat history", gallery: "Gallery", saved: "Saved answers", settings: "Settings", voice: "Voice chat" };
-    el("topTitle").textContent = titles[view] || "GLOBAL AI";
+    const titles = { chat: currentConversation?.title || "GLOBAL AI 786", history: "Chat history", gallery: "Gallery", saved: "Saved answers", settings: "Settings", voice: "Voice chat" };
+    el("topTitle").textContent = titles[view] || "GLOBAL AI 786";
     el("sidebar").classList.remove("open");
   }
 
@@ -659,7 +659,7 @@
     renderMessages();
     switchView("chat");
     el("welcome").hidden = currentMessages.length > 0;
-    messageInput.placeholder = `Message ${conversation.assistant === "General" ? "GLOBAL AI" : `${conversation.assistant} Assistant`}…`;
+    messageInput.placeholder = `Message ${conversation.assistant === "General" ? "GLOBAL AI 786" : `${conversation.assistant} Assistant`}…`;
   }
 
   async function renderHistory() {
@@ -823,8 +823,8 @@
         const mark = document.createElement("span");
         mark.className = "ai-mark";
         mark.textContent = "G";
-        header.append(mark, document.createTextNode("GLOBAL AI"));
-      } else header.textContent = "GLOBAL AI";
+        header.append(mark, document.createTextNode("GLOBAL AI 786"));
+      } else header.textContent = "GLOBAL AI 786";
       wrapper.append(header);
     }
     const body = document.createElement("div");
