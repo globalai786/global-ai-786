@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f7fb">
-  <title>GLOBAL AI 786 — Your AI Workspace</title>
-  <meta name="description" content="GLOBAL AI 786 — a multilingual AI workspace for conversations, learning, work, voice, and image-assisted chat.">
+  <title>GLOBAL AI — Your AI Workspace</title>
+  <meta name="description" content="GLOBAL AI — a multilingual AI workspace for conversations, learning, work, voice, and image-assisted chat.">
   <style>
     :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#172033;background:#f5f7fb;font-synthesis:none;text-rendering:optimizeLegibility;--blue:#3569e8;--blue-dark:#2452c8;--ink:#172033;--muted:#68758b;--line:#e5e9f1;--surface:#fff;--soft:#f5f7fb;--green:#15866f;--danger:#ba334b;--shadow:0 18px 50px rgba(31,48,82,.09)}
     *{box-sizing:border-box}body{margin:0;min-width:320px;min-height:100vh}button,input,textarea,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}a{color:var(--blue)}[hidden]{display:none!important}
@@ -68,7 +68,7 @@
       .mobile-menu{width:34px;height:34px;}
     }
   
-    /* GLOBAL AI 786 production polish */
+    /* GLOBAL AI production polish */
     :root{--blue:#315fe8;--blue-dark:#244bc3;--shadow:0 22px 60px rgba(22,38,72,.12)}
     body{background:#f4f7fc}
     .auth-screen{background:radial-gradient(ellipse at 12% 8%,rgba(81,128,255,.16),transparent 38%),radial-gradient(ellipse at 90% 92%,rgba(23,173,145,.13),transparent 35%),#f5f7fc}
@@ -321,13 +321,59 @@
       .chat-view{height:100%;flex:1 1 auto}
       .chat-view .composer-wrap{padding-top:12px}
     }
-</style>
+
+    /* Global AI: compact, fixed composer and refined responsive workspace */
+    .chat-view{position:relative;min-height:0}
+    .chat-view .composer-wrap{position:sticky;bottom:0;z-index:8;flex:0 0 auto;padding:10px 18px max(12px,env(safe-area-inset-bottom));background:rgba(255,255,255,.96);backdrop-filter:blur(18px);border-top:1px solid #edf1f7}
+    .chat-view .composer{width:min(820px,100%);padding:7px 9px;border-radius:28px;box-shadow:0 8px 30px rgba(25,45,82,.11)}
+    .chat-view .composer-row{align-items:center;gap:5px}
+    .chat-view .composer textarea{min-height:40px;max-height:120px;padding:9px 7px;font-size:16px;line-height:1.45;resize:none}
+    .chat-view .composer .circle-btn,.chat-view .composer .send-btn{width:39px;height:39px;flex-basis:39px;border-radius:50%;transition:transform .16s ease,background .16s ease}
+    .chat-view .composer .circle-btn{background:#f3f6fc;color:#52627d}
+    .chat-view .composer .circle-btn:hover{background:#e9efff;color:#315fda}
+    .chat-view .composer .send-btn{background:linear-gradient(145deg,#4778ed,#2858d5);box-shadow:0 4px 12px rgba(53,105,232,.22)}
+    .chat-view .composer .send-btn:active,.chat-view .composer .circle-btn:active{transform:scale(.94)}
+    .chat-view .composer-bottom{margin:2px 4px 0}
+    .assistant-cards{max-width:690px;gap:9px;margin-top:23px}
+    .assistant-card{min-height:74px;padding:12px 14px 11px 48px;border-radius:999px;background:linear-gradient(145deg,#fff,#f8faff);box-shadow:0 4px 14px rgba(25,45,82,.055)}
+    .assistant-card:before{left:13px;top:50%;transform:translateY(-50%);width:27px;height:27px;border-radius:50%}
+    .assistant-card strong{margin:0 0 2px;font-size:12px}
+    .assistant-card small{font-size:10px;line-height:1.35}
+    .thinking{padding:10px 13px;border:1px solid #edf1f7;border-radius:18px;background:#fff;box-shadow:0 3px 12px rgba(25,45,82,.045)}
+    .thinking .spinner{width:12px;height:12px;border-width:2px}
+    @media(min-width:651px){
+      .topbar{height:66px;flex-basis:66px;padding-inline:clamp(22px,3vw,42px)}
+      .chat-view .composer-wrap{padding-inline:28px;padding-bottom:18px}
+      .chat-view .composer{border-radius:30px}
+      .assistant-card{min-height:70px}
+      .messages{width:min(820px,92%);gap:16px}
+    }
+    @media(max-width:650px){
+      .chat-view .composer-wrap{padding:7px 9px max(9px,env(safe-area-inset-bottom))}
+      .chat-view .composer{padding:5px 7px;border-radius:25px}
+      .chat-view .composer-row{gap:3px}
+      .chat-view .composer .circle-btn,.chat-view .composer .send-btn{width:36px;height:36px;flex-basis:36px}
+      .chat-view .composer textarea{min-height:38px;max-height:96px;padding:8px 4px;font-size:16px}
+      .chat-view .composer-bottom{display:none}
+      .assistant-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:18px}
+      .assistant-card{min-height:58px;padding:9px 9px 9px 39px;border-radius:18px;text-align:left}
+      .assistant-card:before{left:8px;width:23px;height:23px}
+      .assistant-card strong{font-size:11px;line-height:1.25}
+      .assistant-card small{font-size:9px;line-height:1.25}
+      .welcome{padding-top:24px;padding-bottom:16px}
+      .welcome h1{font-size:clamp(27px,7.5vw,35px)}
+      .mobile-menu{border-radius:50%;width:39px;height:39px}
+      .top-title{font-size:13px}
+      .messages{padding-bottom:6px}
+    }
+
+  </style>
 </head>
 <body>
   <section id="authScreen" class="auth-screen">
     <div class="auth-card">
       <div class="brand"><div class="brand-mark" aria-hidden="true">G</div><div>GLOBAL <span>AI 786</span></div></div>
-      <h1 id="authHeading">Welcome to GLOBAL AI 786</h1>
+      <h1 id="authHeading">Welcome to GLOBAL AI</h1>
       <p id="authSubtitle" class="auth-subtitle">Sign in to keep your conversations and saved answers in sync.</p>
       <div class="auth-tabs" role="tablist" aria-label="Account access">
         <button id="loginTab" class="active" type="button" role="tab" aria-selected="true">Log in</button>
@@ -379,14 +425,14 @@
 
     <main id="main" class="main">
       <header class="topbar">
-        <div class="topbar-left"><button id="mobileMenu" class="mobile-menu" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div id="topTitle" class="top-title">GLOBAL AI 786</div></div>
+        <div class="topbar-left"><button id="mobileMenu" class="mobile-menu" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div id="topTitle" class="top-title">GLOBAL AI</div></div>
         <div class="topbar-actions"><span class="online-dot" aria-label="Online"></span></div>
       </header>
 
       <section id="chatView" class="view chat-view">
-        <div id="welcome" class="welcome"><span class="welcome-kicker">✦ YOUR PERSONAL AI WORKSPACE</span><h1>Hello, I'm <span>GLOBAL AI 786</span></h1><p>Learn, create, plan, and get thoughtful help in your preferred language.</p><div class="assistant-cards"><button class="assistant-card" data-prompt-assistant="Marketing" type="button"><strong>Market assistant</strong><small>Shopify, store design, products, branding, and business growth.</small></button><button class="assistant-card" data-prompt-assistant="Work" type="button"><strong>Work assistant</strong><small>Professional help with tasks, plans, writing, and deliverables.</small></button><button class="assistant-card" data-prompt-assistant="Study" type="button"><strong>Study assistant</strong><small>Your patient teacher for clear lessons, examples, and step-by-step learning.</small></button><button class="assistant-card" data-prompt-assistant="Personal" type="button"><strong>Personal assistant</strong><small>A friendly listener for thoughtful help with everyday life.</small></button></div></div>
+        <div id="welcome" class="welcome"><span class="welcome-kicker">✦ YOUR PERSONAL AI WORKSPACE</span><h1>Hello I am <span>GLOBAL AI</span></h1><p>Learn, create, plan, and get thoughtful help in your preferred language.</p><div class="assistant-cards"><button class="assistant-card" data-prompt-assistant="Marketing" type="button"><strong>Market assistant</strong><small>Shopify, store design, products, branding, and business growth.</small></button><button class="assistant-card" data-prompt-assistant="Work" type="button"><strong>Work assistant</strong><small>Professional help with tasks, plans, writing, and deliverables.</small></button><button class="assistant-card" data-prompt-assistant="Study" type="button"><strong>Study assistant</strong><small>Your patient teacher for clear lessons, examples, and step-by-step learning.</small></button><button class="assistant-card" data-prompt-assistant="Personal" type="button"><strong>Personal assistant</strong><small>A friendly listener for thoughtful help with everyday life.</small></button></div></div>
         <div id="messages" class="messages" aria-live="polite"></div>
-        <div class="composer-wrap"><div class="composer"><div id="attachmentStrip" class="attachment-strip" hidden></div><input id="imageInput" class="hidden-input" type="file" accept="image/jpeg,image/png,image/webp" multiple><div class="composer-row"><button id="attachButton" class="circle-btn" type="button" title="Attach images" aria-label="Attach images"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><textarea id="messageInput" rows="1" maxlength="12000" placeholder="Message GLOBAL AI 786" aria-label="Message GLOBAL AI 786"></textarea><button id="dictationButton" class="circle-btn" type="button" title="Start voice typing" aria-label="Start voice typing"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button><button id="sendButton" class="send-btn" type="button" title="Send message" aria-label="Send message"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></div><div class="composer-bottom"><div id="composerStatus" class="composer-status" aria-live="polite"></div><span class="composer-note">AI can make mistakes. Check important information.</span></div></div></div>
+        <div class="composer-wrap"><div class="composer"><div id="attachmentStrip" class="attachment-strip" hidden></div><input id="imageInput" class="hidden-input" type="file" accept="image/jpeg,image/png,image/webp" multiple><div class="composer-row"><button id="attachButton" class="circle-btn" type="button" title="Attach images" aria-label="Attach images"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><textarea id="messageInput" rows="1" maxlength="12000" placeholder="Message Global AI" aria-label="Message Global AI"></textarea><button id="dictationButton" class="circle-btn" type="button" title="Start voice typing" aria-label="Start voice typing"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button><button id="sendButton" class="send-btn" type="button" title="Send message" aria-label="Send message"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></div><div class="composer-bottom"><div id="composerStatus" class="composer-status" aria-live="polite"></div><span class="composer-note">AI can make mistakes. Check important information.</span></div></div></div>
       </section>
 
       <section id="historyView" class="view" hidden><div class="panel"><div class="panel-heading"><div><h1 data-i18n="history">Chat history</h1><p>Your conversations are saved to your account.</p></div></div><div id="historyList" class="list"></div></div></section>
