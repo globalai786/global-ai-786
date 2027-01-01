@@ -811,7 +811,7 @@
     messagesNode.replaceChildren();
     el("welcome").hidden = currentMessages.length > 0;
     currentMessages.forEach(renderMessage);
-    messagesNode.scrollTop = messagesNode.scrollHeight;
+    requestAnimationFrame(() => { messagesNode.scrollTop = messagesNode.scrollHeight; });
   }
 
   function renderMessage(item) {
@@ -960,71 +960,85 @@
 
   function speak(text, thenListen = false, messageId = null) {
     if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
-      toast("Read Aloud is not supported by this browser. Try an updated Chrome or Edge browser.", true);
+      toast("Read Aloud is not supported by this browser. Please try an updated Chrome or Edge browser.", true);
       return;
     }
-    const cleanText = String(text || "").trim();
-    if (!cleanText) {
-      toast("There is no text to read yet.", true);
-      return;
-    }
+    const cleanText = String(text || "").replace(/\\s+/g, " ").trim();
+    if (!cleanText) return toast("There is no text to read yet.", true);
+
     const synth = window.speechSynthesis;
-    synth.cancel();
-    synth.resume();
-    speakingMessageId = messageId;
-    const utterance = new SpeechSynthesisUtterance(cleanText);
     const locale = speechLocale(cleanText);
-    utterance.lang = locale;
-    const isFemaleVoice = preference === "female";
-    utterance.rate = isFemaleVoice ? 0.96 : preference === "male" ? 0.94 : 0.98;
-    utterance.pitch = isFemaleVoice ? 1.08 : preference === "male" ? 0.94 : 1;
     const prefix = locale.toLowerCase().split("-")[0];
     const preference = ["Work", "Study"].includes(activeAssistant) ? "male" : ["Marketing", "Personal"].includes(activeAssistant) ? "female" : "";
-    const chooseVoice = () => {
-      const voices = synth.getVoices();
-      const matching = voices.filter((candidate) => candidate.lang.toLowerCase().startsWith(prefix));
-      const genderMatch = preference && matching.find((candidate) => new RegExp(preference === "female" ? "female|woman|zira|samantha|susan|victoria|aria|jenny" : "male|man|david|mark|guy|daniel|alex", "i").test(candidate.name));
-      const voice = genderMatch || matching.find((candidate) => candidate.default) || matching[0];
-      if (voice) utterance.voice = voice;
-    };
-    chooseVoice();
-    utterance.onend = () => {
-      speakingMessageId = null;
-      if (thenListen && voiceChatActive && !voiceChatMuted) {
-        voiceTurnBusy = false;
-        startRecognition("voice");
-        el("voiceChatStatus").textContent = "Listening. Speak when ready.";
-        el("voiceOrb").classList.add("active");
+    const isFemaleVoice = preference === "female";
+    const voices = synth.getVoices();
+    const matching = voices.filter((candidate) => candidate.lang?.toLowerCase().startsWith(prefix));
+    const genderPattern = preference === "female"
+      ? /female|woman|zira|samantha|susan|victoria|aria|jenny|sonia|neerja/i
+      : /male|man|david|mark|guy|daniel|alex|ryan|thomas/i;
+    const chosenVoice = (preference && matching.find((candidate) => genderPattern.test(candidate.name)))
+      || matching.find((candidate) => candidate.default)
+      || matching[0]
+      || voices.find((candidate) => candidate.lang?.toLowerCase().startsWith("en"))
+      || null;
+
+    // Split long answers: some mobile speech engines silently stop on large utterances.
+    const chunks = cleanText.match(/[^.!?。！？]+[.!?。！？]?/g)?.map((part) => part.trim()).filter(Boolean) || [cleanText];
+    const queue = [];
+    for (const part of chunks) {
+      let remaining = part;
+      while (remaining.length > 220) {
+        let cut = remaining.lastIndexOf(" ", 220);
+        if (cut < 90) cut = 220;
+        queue.push(remaining.slice(0, cut).trim());
+        remaining = remaining.slice(cut).trim();
       }
-      if (currentView === "chat") renderMessages();
-    };
-    utterance.onerror = (event) => {
-      speakingMessageId = null;
-      if (thenListen && voiceChatActive && !voiceChatMuted) {
-        voiceTurnBusy = false;
-        startRecognition("voice");
-      }
-      if (currentView === "chat") renderMessages();
-      if (event.error !== "canceled" && event.error !== "interrupted") toast("Read Aloud could not start. Check your device volume and browser speech settings.", true);
-    };
-    // Some Chromium browsers return an empty voice list until it has loaded.
-    if (!synth.getVoices().length) {
-      const onVoices = () => {
-        chooseVoice();
-        synth.onvoiceschanged = null;
-      };
-      synth.onvoiceschanged = onVoices;
+      if (remaining) queue.push(remaining);
     }
-    window.setTimeout(() => {
+    synth.cancel();
+    speakingMessageId = messageId;
+    if (currentView === "chat") renderMessages();
+    let index = 0;
+    let finished = false;
+    const finish = (failed = false) => {
+      if (finished) return;
+      finished = true;
+      speakingMessageId = null;
+      if (currentView === "chat") renderMessages();
+      if (failed) toast("Read Aloud stopped. Check your device's speech/voice settings and try again.", true);
+      if (thenListen && voiceChatActive && !voiceChatMuted) {
+        voiceTurnBusy = false;
+        startRecognition("voice");
+      }
+    };
+    const playNext = () => {
+      if (finished || speakingMessageId !== messageId) return;
+      if (index >= queue.length) return finish();
+      const utterance = new SpeechSynthesisUtterance(queue[index++]);
+      utterance.lang = locale;
+      utterance.rate = isFemaleVoice ? 0.96 : preference === "male" ? 0.94 : 0.98;
+      utterance.pitch = isFemaleVoice ? 1.08 : preference === "male" ? 0.94 : 1;
+      if (chosenVoice) utterance.voice = chosenVoice;
+      utterance.onend = () => {
+        if (index < queue.length) window.setTimeout(playNext, 120);
+        else finish();
+      };
+      utterance.onerror = (event) => {
+        if (event.error === "canceled" || event.error === "interrupted") return;
+        finish(true);
+      };
       try {
         synth.resume();
         synth.speak(utterance);
-      } catch {
-        speakingMessageId = null;
-        if (currentView === "chat") renderMessages();
-        toast("Read Aloud could not start on this device.", true);
+      } catch { finish(true); }
+    };
+    // Start synchronously from the user's tap to preserve mobile browser user activation.
+    playNext();
+    window.setTimeout(() => {
+      if (!finished && speakingMessageId === messageId && !synth.speaking && !synth.pending) {
+        try { synth.resume(); } catch {}
       }
-    }, 80);
+    }, 700);
   }
 
   function toggleReadAloud(message) {
@@ -1039,7 +1053,7 @@
 
   function stopSpeaking() {
     speakingMessageId = null;
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    if ("speechSynthesis" in window) { window.speechSynthesis.cancel(); window.speechSynthesis.resume(); }
   }
 
   function renderAttachmentPreviews() {
