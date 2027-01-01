@@ -38,6 +38,7 @@
   const toastNode = el("toast");
   const iconPaths = {
     copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
+    download: '<path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v4h14v-4"/>',
     good: '<path d="M7 10v10M7 10l3-3 4 1 3-2 2 2-2 4H11"/><path d="M7 20H5a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2h2"/>',
     bad: '<path d="M7 14V4M7 14l3 3 4-1 3 2 2-2-2-4H11"/><path d="M7 4H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/>',
     speaker: '<path d="M4 10v4h3l5 4V6l-5 4H4Z"/><path d="M16 9a5 5 0 0 1 0 6M18.5 6.5a9 9 0 0 1 0 11"/>',
@@ -90,20 +91,29 @@
   function detectLanguage(value) {
     const text = String(value || "");
     if (/[ښږڅډړټڼګځ]/.test(text)) return "Pashto";
-    if (/[پٹڈڑںھہے]/.test(text)) return "Urdu";
-    if (/[\u0600-\u06FF]/.test(text)) return "Arabic";
-    if (/[\u0900-\u097F]/.test(text)) return "Hindi";
-    if (/[\u0980-\u09FF]/.test(text)) return "Bengali";
-    if (/[\u0A00-\u0A7F]/.test(text)) return "Punjabi";
-    if (/[\u0B80-\u0BFF]/.test(text)) return "Tamil";
-    if (/[\u0C00-\u0C7F]/.test(text)) return "Telugu";
-    if (/[\u0C80-\u0CFF]/.test(text)) return "Kannada";
-    if (/[\u0D00-\u0D7F]/.test(text)) return "Malayalam";
-    if (/[\u0E00-\u0E7F]/.test(text)) return "Thai";
-    if (/[\u0400-\u04FF]/.test(text)) return "Russian";
-    if (/[\u4E00-\u9FFF]/.test(text)) return "Chinese";
-    if (/[\u3040-\u30FF]/.test(text)) return "Japanese";
-    if (/[\uAC00-\uD7AF]/.test(text)) return "Korean";
+    if (/[ٹڈڑںھہےپچژگک]/.test(text)) return "Urdu";
+    if (/[\\u0D80-\\u0DFF]/.test(text)) return "Sinhala";
+    if (/[\\u1000-\\u109F]/.test(text)) return "Burmese";
+    if (/[\\u1780-\\u17FF]/.test(text)) return "Khmer";
+    if (/[\\u0E80-\\u0EFF]/.test(text)) return "Lao";
+    if (/[\\u1200-\\u137F]/.test(text)) return "Amharic";
+    if (/[\\u10A0-\\u10FF]/.test(text)) return "Georgian";
+    if (/[\\u0530-\\u058F]/.test(text)) return "Armenian";
+    if (/[\\u0370-\\u03FF]/.test(text)) return "Greek";
+    if (/[\\u0590-\\u05FF]/.test(text)) return "Hebrew";
+    if (/[\\u0E00-\\u0E7F]/.test(text)) return "Thai";
+    if (/[\\u0400-\\u04FF]/.test(text)) return "Russian";
+    if (/[\\u3040-\\u30FF]/.test(text)) return "Japanese";
+    if (/[\\u4E00-\\u9FFF]/.test(text)) return "Chinese";
+    if (/[\\uAC00-\\uD7AF]/.test(text)) return "Korean";
+    if (/[\\u0A00-\\u0A7F]/.test(text)) return "Punjabi";
+    if (/[\\u0B80-\\u0BFF]/.test(text)) return "Tamil";
+    if (/[\\u0C00-\\u0C7F]/.test(text)) return "Telugu";
+    if (/[\\u0C80-\\u0CFF]/.test(text)) return "Kannada";
+    if (/[\\u0D00-\\u0D7F]/.test(text)) return "Malayalam";
+    if (/[\\u0980-\\u09FF]/.test(text)) return "Bengali";
+    if (/[\\u0900-\\u097F]/.test(text)) return "Hindi";
+    if (/[\\u0600-\\u06FF]/.test(text)) return "Arabic";
     const lower = text.toLowerCase();
     if (/\b(bonjour|merci|avec|pour|vous|je|suis|est|une|des|les)\b/.test(lower)) return "French";
     if (/\b(hola|gracias|por favor|buenos|buenas|usted|estoy|quiero|para|los|las)\b/.test(lower)) return "Spanish";
@@ -843,6 +853,7 @@
       actions.className = "reply-tools";
       actions.append(
         replyAction(speakingMessageId === item.id ? "Stop reading" : "Read aloud", speakingMessageId === item.id ? "stop" : "speaker", () => toggleReadAloud(item)),
+        replyAction("Download", "download", () => downloadAnswer(item)),
         replyAction("Good", "good", () => setFeedback(item, item.feedback === "good" ? null : "good"), item.feedback === "good"),
         replyAction("Bad", "bad", () => setFeedback(item, item.feedback === "bad" ? null : "bad"), item.feedback === "bad"),
         replyAction("Copy", "copy", () => copyText(item.content)),
