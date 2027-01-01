@@ -20,6 +20,52 @@
     @media(max-width:650px){.app{min-height:100dvh;height:100dvh}.sidebar{position:fixed;z-index:30;inset-block:0;inset-inline-start:0;width:270px;transform:translateX(-105%);transition:transform .2s ease;box-shadow:var(--shadow)}[dir="rtl"] .sidebar{transform:translateX(105%)}.sidebar.open{transform:translateX(0)}.mobile-menu{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:#fff;color:#546177}.mobile-menu svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8}.topbar{height:58px;flex-basis:58px;padding-inline:10px}.top-title{font-size:13px}.model-chip{display:none}.topbar select{max-width:104px;padding:7px 6px;font-size:10px}.logout-btn{padding:7px 8px}.logout-btn span{display:none}.welcome{padding:23px 13px}.welcome h1{font-size:30px}.assistant-cards{grid-template-columns:1fr;gap:8px}.assistant-card{padding:12px}.messages{width:96%;margin-top:10px}.message{max-width:98%;padding:12px}.composer-wrap{padding:8px 8px 10px}.composer{padding:8px;border-radius:16px}.composer-note{display:none}.composer-status{max-width:65%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.panel{padding:22px 14px 32px}.panel-heading h1{font-size:21px}.settings-grid{grid-template-columns:1fr}.gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.gallery-item>a{height:115px}.auth-card{padding:25px 21px;border-radius:21px}.auth-card h1{font-size:25px}.reply-tool{padding:6px}.reply-tool span{font-size:10px}}
     .modal-backdrop{position:fixed;z-index:50;inset:0;display:grid;place-items:center;padding:18px;background:#17203380}.modal{width:min(100%,470px);padding:23px;border:1px solid var(--line);border-radius:18px;background:#fff;box-shadow:var(--shadow)}.modal h2{margin:0 0 9px;font-size:19px}.modal p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}.modal-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:20px}.modal-actions .primary{color:#fff;border-color:var(--blue);background:var(--blue)}.small-btn svg{width:15px;height:15px;vertical-align:middle;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.row-main{border:0;background:transparent;padding:0;color:inherit}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+  .profile-shortcut{width:100%;display:flex;align-items:center;gap:10px;text-align:start;cursor:pointer}.profile-avatar{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#eaf0ff;color:var(--blue);font-weight:800}.profile-identity{min-width:0;flex:1}.profile-identity strong,.profile-identity small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.profile-identity small{color:var(--muted);font-size:10px}.profile-logout{margin-top:16px}.reply-tools{width:max-content;max-width:100%;padding:7px 8px;border:1px solid #e8ecf3;border-radius:12px;background:#fff}@media(max-width:650px){.reply-tools{width:100%;justify-content:space-between;gap:0;padding:5px}.reply-tool{padding:7px 5px}.reply-tool span{font-size:10px}.profile-logout{width:100%}}
+    /* Refined small-screen workspace */
+    @media(max-width:650px){
+      .sidebar{padding:16px 12px calc(20px + env(safe-area-inset-bottom));}
+      .sidebar.open{box-shadow:0 0 0 100vmax rgba(18,28,46,.38),var(--shadow);}
+      .main{min-height:0;width:100%;}
+      .topbar{padding-inline:12px;gap:8px;}
+      .topbar-left{min-width:0;gap:9px;}
+      .top-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+      .chat-view{min-height:0;}
+      .welcome{width:100%;padding:22px 15px 14px;}
+      .welcome h1{font-size:clamp(26px,8vw,32px);line-height:1.15;}
+      .welcome p{font-size:13px;}
+      .assistant-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:18px;}
+      .assistant-card{min-height:90px;padding:11px;border-radius:13px;}
+      .assistant-card strong{font-size:12px;}
+      .assistant-card small{font-size:11px;}
+      .messages{width:calc(100% - 20px);gap:11px;margin:12px auto 18px;}
+      .message{max-width:100%;border-radius:15px;font-size:14px;line-height:1.6;}
+      .message.ai{width:100%;}
+      .reply-tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;gap:2px;}
+      .reply-tool{min-width:0;justify-content:center;flex-direction:column;gap:3px;padding:7px 2px;}
+      .reply-tool svg{width:17px;height:17px;}
+      .reply-tool span{font-size:9px;white-space:nowrap;}
+      .composer-wrap{padding:7px 9px calc(9px + env(safe-area-inset-bottom));}
+      .composer{padding:8px 9px 7px;border-radius:17px;}
+      .composer-row{gap:4px;}
+      .circle-btn{width:36px;height:38px;flex-basis:36px;}
+      .send-btn{width:39px;height:39px;flex-basis:39px;}
+      .composer textarea{min-height:40px;max-height:112px;padding:9px 5px;font-size:15px;}
+      .composer-bottom{margin-top:7px;}
+      #voiceChatButton{min-height:32px;padding:6px 9px;font-size:10px;}
+      .composer-status{font-size:10px;}
+      .panel{padding:18px 12px calc(28px + env(safe-area-inset-bottom));}
+      .history-row,.saved-row{align-items:flex-start;padding:11px;gap:8px;}
+      .row-actions{flex-wrap:wrap;justify-content:flex-end;}
+      .voice-panel{padding:20px 14px;}
+      .voice-orb{width:116px;height:116px;}
+    }
+    @media(max-width:380px){
+      .assistant-cards{grid-template-columns:1fr;}
+      .assistant-card{min-height:0;}
+      .reply-tool span{font-size:8px;}
+      .topbar{padding-inline:8px;}
+      .mobile-menu{width:34px;height:34px;}
+    }
   </style>
 </head>
 <body>
@@ -73,16 +119,16 @@
       <div class="nav-group">
         <div class="nav-heading" data-i18n="account">Account</div>
         <button class="nav-btn" type="button" data-view="saved"><svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z"/></svg><span data-i18n="savedAnswers">Saved answers</span></button>
-        <button class="nav-btn" type="button" data-view="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.2.9-1.2 2.1-1.4-.6a8 8 0 0 1-1.5.9l-.2 1.5h-2.4l-.3-1.5a8 8 0 0 1-1.5-.9l-1.4.6-1.2-2.1 1.2-.9a8 8 0 0 1 0-1.8l-1.2-.9 1.2-2.1 1.4.6a8 8 0 0 1 1.5-.9l.3-1.5h2.4l.2 1.5a8 8 0 0 1 1.5.9l1.4-.6 1.2 2.1-1.2.9a8 8 0 0 1 0 1.8Z" transform="translate(-2 -1)"/></svg><span data-i18n="settings">Settings</span></button>
+        
       </div>
       <div class="sidebar-spacer"></div>
-      <div id="sidebarUser" class="sidebar-user"></div>
+      <button id="sidebarUser" class="sidebar-user profile-shortcut" type="button"><span class="profile-avatar">U</span><span class="profile-identity"><strong>Profile</strong><small>Account settings</small></span><span class="profile-chevron">›</span></button>
     </aside>
 
-    <main class="main">
+    <main id="main" class="main">
       <header class="topbar">
         <div class="topbar-left"><button id="mobileMenu" class="mobile-menu" type="button" aria-label="Open navigation"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div id="topTitle" class="top-title">GLOBAL AI</div></div>
-        <div class="topbar-actions"><span class="model-chip"><i class="online-dot"></i> Gemini 3.5 Flash-Lite</span><select id="language" aria-label="Language"><option value="English">English</option><option value="Urdu">اردو</option><option value="Pashto">پښتو</option><option value="Hindko">ہندکو</option><option value="French">Français</option><option value="Arabic">العربية</option></select><span id="topUser" class="top-user"></span><button id="logoutButton" class="logout-btn" type="button"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg><span data-i18n="logout">Log out</span></button></div>
+        <div class="topbar-actions"><span class="online-dot" aria-label="Online"></span></div>
       </header>
 
       <section id="chatView" class="view chat-view">
@@ -94,7 +140,7 @@
       <section id="historyView" class="view" hidden><div class="panel"><div class="panel-heading"><div><h1 data-i18n="history">Chat history</h1><p>Your conversations are saved to your account.</p></div></div><div id="historyList" class="list"></div></div></section>
       <section id="galleryView" class="view" hidden><div class="panel"><div class="panel-heading"><div><h1 data-i18n="gallery">Gallery</h1><p>Images attached to your conversations, available across your signed-in devices.</p></div></div><div id="galleryList" class="gallery-grid"></div></div></section>
       <section id="savedView" class="view" hidden><div class="panel"><div class="panel-heading"><div><h1 data-i18n="savedAnswers">Saved answers</h1><p>Answers you have saved to your account.</p></div></div><div id="savedList" class="list"></div></div></section>
-      <section id="settingsView" class="view" hidden><div class="panel"><div class="panel-heading"><div><h1 data-i18n="settings">Settings</h1><p>Manage your profile and voice preferences.</p></div></div><div class="settings-grid"><div class="panel-card settings-card"><h2>Profile</h2><form id="profileForm"><div class="field"><label for="profileName">Display name</label><input id="profileName" maxlength="80" required></div><button class="small-btn" type="submit">Save profile</button><p id="profileStatus" class="auth-message" role="status"></p></form><p id="profileEmail"></p></div><div class="panel-card settings-card"><h2>Voice and language</h2><p>Dictation requires your browser's speech recognition support. Available recognition languages and Read Aloud voices vary by device.</p><p id="voiceSettingsStatus">Voice mode is ready.</p></div></div></div></section>
+      <section id="settingsView" class="view" hidden><div class="panel"><div class="panel-heading"><div><h1>Profile</h1><p>Manage your GLOBAL AI account.</p></div></div><div class="settings-grid"><div class="panel-card settings-card"><h2>Profile details</h2><form id="profileForm"><div class="field"><label for="profileName">Display name</label><input id="profileName" maxlength="80" required></div><button class="small-btn" type="submit">Save profile</button><p id="profileStatus" class="auth-message" role="status"></p></form><p id="profileEmail"></p><button id="logoutButton" class="logout-btn profile-logout" type="button"><span>Log out</span></button></div><div class="panel-card settings-card"><h2>Voice experience</h2><p>GLOBAL AI responds in the language of your message. Voice recognition and available reading voices depend on your browser and device.</p><p id="voiceSettingsStatus">Voice mode is ready.</p></div></div></div></section>
       <section id="voiceView" class="view" hidden><div class="voice-panel"><span class="welcome-kicker">Voice conversation</span><div id="voiceOrb" class="voice-orb"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></div><h1>Voice chat</h1><p id="voiceChatStatus" aria-live="polite">Start the microphone when you're ready.</p><div class="voice-controls"><button id="voiceMicButton" class="voice-control primary" type="button">Start microphone</button><button id="voiceMuteButton" class="voice-control" type="button" disabled>Mute</button><button id="voiceStopButton" class="voice-control danger" type="button" disabled>Stop</button><button id="voiceExitButton" class="voice-control" type="button">Exit voice chat</button></div></div></section>
     </main>
   </div>

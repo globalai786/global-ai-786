@@ -85,10 +85,36 @@
     return crypto.randomUUID();
   }
 
-  function language() {
-    const value = el("language").value;
-    return LANGUAGES[value] ? value : "English";
+  let activeLanguage = "English";
+  let activeSpeechLocale = (navigator.language || "en-US");
+  function detectLanguage(value) {
+    const text = String(value || "");
+    if (/[ښږڅډړټڼګځ]/.test(text)) return "Pashto";
+    if (/[پٹڈڑںھہے]/.test(text)) return "Urdu";
+    if (/[\u0600-\u06FF]/.test(text)) return "Arabic";
+    if (/[\u0900-\u097F]/.test(text)) return "Hindi";
+    if (/[\u0980-\u09FF]/.test(text)) return "Bengali";
+    if (/[\u0A00-\u0A7F]/.test(text)) return "Punjabi";
+    if (/[\u0B80-\u0BFF]/.test(text)) return "Tamil";
+    if (/[\u0C00-\u0C7F]/.test(text)) return "Telugu";
+    if (/[\u0C80-\u0CFF]/.test(text)) return "Kannada";
+    if (/[\u0D00-\u0D7F]/.test(text)) return "Malayalam";
+    if (/[\u0E00-\u0E7F]/.test(text)) return "Thai";
+    if (/[\u0400-\u04FF]/.test(text)) return "Russian";
+    if (/[\u4E00-\u9FFF]/.test(text)) return "Chinese";
+    if (/[\u3040-\u30FF]/.test(text)) return "Japanese";
+    if (/[\uAC00-\uD7AF]/.test(text)) return "Korean";
+    const lower = text.toLowerCase();
+    if (/\b(bonjour|merci|avec|pour|vous|je|suis|est|une|des|les)\b/.test(lower)) return "French";
+    if (/\b(hola|gracias|por favor|buenos|buenas|usted|estoy|quiero|para|los|las)\b/.test(lower)) return "Spanish";
+    if (/\b(hallo|danke|bitte|und|ich|nicht|ist|sind|mit|für)\b/.test(lower)) return "German";
+    if (/\b(obrigado|obrigada|olá|você|vocês|para|não|uma|com)\b/.test(lower)) return "Portuguese";
+    if (/\b(ciao|grazie|buongiorno|sono|perché|che|una|con)\b/.test(lower)) return "Italian";
+    if (/\b(merhaba|teşekkür|lütfen|nasılsın|için|değil)\b/.test(lower)) return "Turkish";
+    if (/\b(halo|terima kasih|selamat|saya|anda|tidak|dengan)\b/.test(lower)) return "Indonesian";
+    return "English";
   }
+  function language() { return activeLanguage; }
 
   function translate(key) {
     return (TRANSLATIONS[language()] || TRANSLATIONS.English)[key] || TRANSLATIONS.English[key] || key;
@@ -96,8 +122,8 @@
 
   function applyLanguage() {
     const current = LANGUAGES[language()];
-    document.documentElement.lang = current.code;
-    document.documentElement.dir = current.dir;
+    document.documentElement.lang = current?.code || activeSpeechLocale || "en";
+    document.documentElement.dir = current?.dir || (/^(ar|ur|ps|fa|he)/i.test(activeSpeechLocale) ? "rtl" : "ltr");
     document.querySelectorAll("[data-i18n]").forEach((node) => {
       node.textContent = translate(node.dataset.i18n);
     });
@@ -106,7 +132,7 @@
     el("dictationButton").setAttribute("aria-label", translate("dictate"));
     el("sendButton").setAttribute("aria-label", translate("send"));
     el("voiceChatButton").textContent = translate("voiceChat");
-    el("messageInput").placeholder = language() === "English" ? "Message GLOBAL AI" : translate("send");
+    el("messageInput").placeholder = "Message GLOBAL AI";
   }
 
   function toast(message, isError = false) {
@@ -340,13 +366,9 @@
     el("profileName").value = currentProfile.display_name;
     el("profileEmail").textContent = user.email || (user.is_anonymous ? "Guest session" : "");
     const identity = user.is_anonymous ? "Guest session" : user.email;
-    el("topUser").textContent = identity || "";
-    el("sidebarUser").replaceChildren();
-    const name = document.createElement("strong");
-    name.textContent = currentProfile.display_name;
-    const email = document.createElement("small");
-    email.textContent = identity || "";
-    el("sidebarUser").append(name, email);
+    el("sidebarUser").querySelector(".profile-avatar").textContent = (currentProfile.display_name || "U").trim().charAt(0).toUpperCase();
+    el("sidebarUser").querySelector("strong").textContent = currentProfile.display_name;
+    el("sidebarUser").querySelector("small").textContent = "Profile & account";
     if (user.is_anonymous) {
       const guestBadge = document.createElement("span");
       guestBadge.className = "guest-pill";
@@ -576,6 +598,7 @@
     }
     currentProfile.display_name = displayName;
     el("sidebarUser").querySelector("strong").textContent = displayName;
+    el("sidebarUser").querySelector(".profile-avatar").textContent = displayName.charAt(0).toUpperCase();
     el("profileStatus").textContent = "Profile saved.";
   }
 
@@ -819,11 +842,11 @@
       const actions = document.createElement("div");
       actions.className = "reply-tools";
       actions.append(
-        replyAction("Copy", "copy", () => copyText(item.content)),
+        replyAction(speakingMessageId === item.id ? "Stop reading" : "Read aloud", speakingMessageId === item.id ? "stop" : "speaker", () => toggleReadAloud(item)),
         replyAction("Good", "good", () => setFeedback(item, item.feedback === "good" ? null : "good"), item.feedback === "good"),
         replyAction("Bad", "bad", () => setFeedback(item, item.feedback === "bad" ? null : "bad"), item.feedback === "bad"),
-        replyAction(speakingMessageId === item.id ? "Stop reading" : "Read aloud", speakingMessageId === item.id ? "stop" : "speaker", () => toggleReadAloud(item)),
-        replyAction("Save answer", "save", () => toggleSaved(item), Boolean(item.saved))
+        replyAction("Copy", "copy", () => copyText(item.content)),
+        replyAction(item.saved ? "Saved" : "Save", "save", () => toggleSaved(item), Boolean(item.saved))
       );
       wrapper.append(actions);
     }
@@ -897,6 +920,32 @@
     }
   }
 
+  function speechLocale(text) {
+    const label = detectLanguage(text);
+    const locales = {
+      Urdu: "ur-PK", Pashto: "ps-AF", Arabic: "ar-SA", Hindi: "hi-IN",
+      Bengali: "bn-BD", Punjabi: "pa-IN", Tamil: "ta-IN", Telugu: "te-IN",
+      Kannada: "kn-IN", Malayalam: "ml-IN", Thai: "th-TH", Russian: "ru-RU",
+      Chinese: "zh-CN", Japanese: "ja-JP", Korean: "ko-KR", French: "fr-FR",
+      Spanish: "es-ES", German: "de-DE", Portuguese: "pt-BR", Italian: "it-IT",
+      Turkish: "tr-TR", Indonesian: "id-ID", English: "en-US"
+    };
+    return locales[label] || activeSpeechLocale || navigator.language || "en-US";
+  }
+
+  function downloadAnswer(message) {
+    const blob = new Blob([message.content || ""], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "global-ai-answer.txt";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    toast("Answer downloaded.");
+  }
+
   function speak(text, thenListen = false, messageId = null) {
     if (!("speechSynthesis" in window)) {
       toast("Read Aloud is not available in this browser.", true);
@@ -905,10 +954,20 @@
     window.speechSynthesis.cancel();
     speakingMessageId = messageId;
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = LANGUAGES[language()].speech;
-    const voices = window.speechSynthesis.getVoices();
-    const voice = voices.find((candidate) => candidate.lang.toLowerCase().startsWith(LANGUAGES[language()].code));
-    if (voice) utterance.voice = voice;
+    utterance.lang = speechLocale(text);
+    const locale = speechLocale(text);
+    utterance.lang = locale;
+    const prefix = locale.toLowerCase().split("-")[0];
+    const preference = activeAssistant === "Work" ? "male" : ["Marketing", "Personal"].includes(activeAssistant) ? "female" : "";
+    const chooseVoice = () => {
+      const voices = window.speechSynthesis.getVoices();
+      const matching = voices.filter((candidate) => candidate.lang.toLowerCase().startsWith(prefix));
+      const genderMatch = preference && matching.find((candidate) => new RegExp(preference === "female" ? "female|woman|zira|samantha|susan|victoria|aria|jenny" : "male|man|david|mark|guy|daniel|alex", "i").test(candidate.name));
+      const voice = genderMatch || matching[0];
+      if (voice) utterance.voice = voice;
+    };
+    chooseVoice();
+    window.speechSynthesis.onvoiceschanged = chooseVoice;
     utterance.onend = () => {
       speakingMessageId = null;
       if (thenListen && voiceChatActive && !voiceChatMuted) {
@@ -1081,13 +1140,16 @@
       } else {
         await supabaseClient.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversation.id);
       }
+      activeLanguage = detectLanguage(text);
+      activeSpeechLocale = speechLocale(text);
+      applyLanguage();
       const response = await fetch("/chat", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${(await supabaseClient.auth.getSession()).data.session?.access_token || ""}`
         },
-        body: JSON.stringify({ conversationId: conversation.id, messageId, language: language(), assistant: activeAssistant })
+        body: JSON.stringify({ conversationId: conversation.id, messageId, language: "Auto", assistant: activeAssistant })
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Chat request failed.");
@@ -1151,7 +1213,7 @@
     instance.continuous = true;
     instance.interimResults = true;
     instance.maxAlternatives = 1;
-    instance.lang = LANGUAGES[language()].speech;
+    instance.lang = activeSpeechLocale || navigator.language || "en-US";
     instance.onresult = (event) => handleRecognitionResult(event, mode);
     instance.onerror = (event) => handleRecognitionError(event, mode);
     instance.onend = () => handleRecognitionEnd(mode);
@@ -1337,11 +1399,7 @@
     el("voiceMuteButton").addEventListener("click", toggleVoiceMute);
     el("voiceStopButton").addEventListener("click", stopVoiceChat);
     el("voiceExitButton").addEventListener("click", exitVoiceChat);
-    el("language").addEventListener("change", () => {
-      localStorage.setItem("globalAiLanguage", language());
-      applyLanguage();
-      setAuthMode(authMode);
-    });
+    el("sidebarUser").addEventListener("click", () => switchView("settings"));
     document.querySelectorAll(".nav-btn[data-view]").forEach((button) => button.addEventListener("click", () => switchView(button.dataset.view)));
     document.querySelectorAll(".assistant-nav").forEach((button) => button.addEventListener("click", () => {
       activeAssistant = button.dataset.assistant;
@@ -1355,6 +1413,7 @@
       messageInput.focus();
     }));
     el("mobileMenu").addEventListener("click", () => el("sidebar").classList.toggle("open"));
+    el("main")?.addEventListener("click", () => el("sidebar").classList.remove("open"));
     el("modalBackdrop").addEventListener("click", (event) => { if (event.target === el("modalBackdrop")) closeModal(); });
     window.addEventListener("beforeunload", () => {
       stopDictation();
@@ -1363,8 +1422,6 @@
   }
 
   async function boot() {
-    const savedLanguage = localStorage.getItem("globalAiLanguage");
-    if (savedLanguage && LANGUAGES[savedLanguage]) el("language").value = savedLanguage;
     applyLanguage();
     bindEvents();
     await initSupabase();
