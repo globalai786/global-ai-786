@@ -995,7 +995,7 @@
     const synth = window.speechSynthesis;
     const locale = speechLocale(cleanText);
     const prefix = locale.toLowerCase().split("-")[0];
-    const defaults = { Marketing: "female", Personal: "female", Work: "male", Study: "male" };
+    const defaults = { Marketing: "female", Sales: "female", Personal: "female", Work: "female", Study: "male" };
     const preference = localStorage.getItem("global-ai-voice-" + activeAssistant) || defaults[activeAssistant] || "female";
     const isFemaleVoice = preference === "female";
     const voices = synth.getVoices();
@@ -1535,10 +1535,10 @@
     };
     document.querySelectorAll(".assistant-nav").forEach((button) => button.addEventListener("click", () => openAssistantChat(button.dataset.assistant)));
     document.querySelectorAll("[data-prompt-assistant]").forEach((button) => button.addEventListener("click", () => openAssistantChat(button.dataset.promptAssistant)));
-    ["Personal", "Marketing", "Work", "Study"].forEach((assistant) => {
+    ["Personal", "Marketing", "Sales", "Work", "Study"].forEach((assistant) => {
       const control = el("voice-" + assistant.toLowerCase());
       if (!control) return;
-      control.value = localStorage.getItem("global-ai-voice-" + assistant) || ({Marketing:"female",Personal:"female",Work:"male",Study:"male"}[assistant]);
+      control.value = localStorage.getItem("global-ai-voice-" + assistant) || ({Marketing:"female",Sales:"female",Personal:"female",Work:"female",Study:"male"}[assistant]);
       control.addEventListener("change", () => {
         localStorage.setItem("global-ai-voice-" + assistant, control.value);
         toast(assistant + " Assistant voice preference saved.");
