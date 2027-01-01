@@ -877,10 +877,15 @@
         replyAction(speakingMessageId === item.id ? "Stop reading" : "Read aloud", speakingMessageId === item.id ? "stop" : "speaker", () => toggleReadAloud(item)),
         replyAction("Download", "download", () => downloadAnswer(item)),
         replyAction(item.saved ? "Saved" : "Save", "save", () => toggleSaved(item), Boolean(item.saved)),
-        replyAction("Copy", "copy", () => copyText(item.content)),
+        replyAction("Copy", "copy", () => copyText(item.content))
+      );
+      const feedback = document.createElement("div");
+      feedback.className = "reply-feedback";
+      feedback.append(
         replyAction("Good", "good", () => setFeedback(item, item.feedback === "good" ? null : "good"), item.feedback === "good"),
         replyAction("Bad", "bad", () => setFeedback(item, item.feedback === "bad" ? null : "bad"), item.feedback === "bad")
       );
+      actions.append(feedback);
       wrapper.append(actions);
     }
     messagesNode.append(wrapper);
@@ -990,7 +995,8 @@
     const synth = window.speechSynthesis;
     const locale = speechLocale(cleanText);
     const prefix = locale.toLowerCase().split("-")[0];
-    const preference = ["Work", "Study"].includes(activeAssistant) ? "male" : ["Marketing", "Personal"].includes(activeAssistant) ? "female" : "";
+    const defaults = { Marketing: "female", Personal: "female", Work: "male", Study: "male" };
+    const preference = localStorage.getItem("global-ai-voice-" + activeAssistant) || defaults[activeAssistant] || "female";
     const isFemaleVoice = preference === "female";
     const voices = synth.getVoices();
     const matching = voices.filter((candidate) => candidate.lang?.toLowerCase().startsWith(prefix));
@@ -1520,19 +1526,24 @@
     if (el("voiceExitButton")) el("voiceExitButton").addEventListener("click", exitVoiceChat);
     el("sidebarUser").addEventListener("click", () => switchView("settings"));
     document.querySelectorAll(".nav-btn[data-view]").forEach((button) => button.addEventListener("click", () => switchView(button.dataset.view)));
-    document.querySelectorAll(".assistant-nav").forEach((button) => button.addEventListener("click", () => {
-      activeAssistant = button.dataset.assistant;
-      document.querySelectorAll(".assistant-nav").forEach((item) => item.classList.toggle("active", item === button));
-      newChat();
-      currentConversation = null;
-      el("topTitle").textContent = `${activeAssistant} Assistant`;
-    }));
-    document.querySelectorAll("[data-prompt-assistant]").forEach((button) => button.addEventListener("click", () => {
-      activeAssistant = button.dataset.promptAssistant;
+    const openAssistantChat = (assistant) => {
+      activeAssistant = assistant;
       document.querySelectorAll(".assistant-nav").forEach((item) => item.classList.toggle("active", item.dataset.assistant === activeAssistant));
+      newChat();
+      messageInput.placeholder = `Message ${activeAssistant} Assistant…`;
       el("topTitle").textContent = `${activeAssistant} Assistant`;
-      messageInput.focus();
-    }));
+    };
+    document.querySelectorAll(".assistant-nav").forEach((button) => button.addEventListener("click", () => openAssistantChat(button.dataset.assistant)));
+    document.querySelectorAll("[data-prompt-assistant]").forEach((button) => button.addEventListener("click", () => openAssistantChat(button.dataset.promptAssistant)));
+    ["Personal", "Marketing", "Work", "Study"].forEach((assistant) => {
+      const control = el("voice-" + assistant.toLowerCase());
+      if (!control) return;
+      control.value = localStorage.getItem("global-ai-voice-" + assistant) || ({Marketing:"female",Personal:"female",Work:"male",Study:"male"}[assistant]);
+      control.addEventListener("change", () => {
+        localStorage.setItem("global-ai-voice-" + assistant, control.value);
+        toast(assistant + " Assistant voice preference saved.");
+      });
+    });
     el("mobileMenu").addEventListener("click", (event) => {
       event.stopPropagation();
       const sidebar = el("sidebar");
