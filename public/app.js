@@ -1224,18 +1224,58 @@
         },
         body: JSON.stringify({ conversationId: conversation.id, messageId, language: "Auto", assistant: activeAssistant })
       });
-      const payload = await response.json();
+      if (!response.ok) {
+        const errorPayload = await response.json().catch(() => ({}));
+        throw new Error(errorPayload.error || "Chat request failed.");
+      }
+
+      let replyText = "";
+      let streamNode = null;
+      const reader = response.body?.getReader();
+      if (reader) {
+        const decoder = new TextDecoder();
+        let buffer = "";
+        while (true) {
+          const { value, done } = await reader.read();
+          buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() || "";
+          for (const line of lines) {
+            if (!line.trim()) continue;
+            const part = JSON.parse(line);
+            if (part.error) throw new Error(part.error);
+            if (typeof part.text !== "string" || !part.text) continue;
+            if (!streamNode) {
+              hideThinking();
+              streamNode = renderMessage({ role: "assistant", content: "" });
+            }
+            replyText += part.text;
+            streamNode.querySelector(".message-body").textContent = replyText;
+            messagesNode.scrollTop = messagesNode.scrollHeight;
+          }
+          if (done) break;
+        }
+        if (buffer.trim()) {
+          const part = JSON.parse(buffer);
+          if (part.error) throw new Error(part.error);
+          if (typeof part.text === "string") replyText += part.text;
+        }
+      } else {
+        const payload = await response.json();
+        replyText = payload.reply || "";
+      }
       hideThinking();
-      if (!response.ok) throw new Error(payload.error || "Chat request failed.");
+      if (!replyText.trim()) throw new Error("The AI returned an empty response.");
+      if (streamNode) streamNode.remove();
       const assistantMessage = {
-        id: uuid(), conversation_id: conversation.id, user_id: currentUser.id, role: "assistant", content: payload.reply
+        id: uuid(), conversation_id: conversation.id, user_id: currentUser.id, role: "assistant", content: replyText
       };
       const { data: savedReply, error: saveError } = await supabaseClient.from("messages").insert(assistantMessage).select("*").single();
       if (saveError) throw new Error("GLOBAL AI replied, but the response could not be saved. Please try again before leaving this chat.");
       currentMessages.push({ ...savedReply, saved: false });
       renderMessages();
       await renderHistory();
-      if (options.voiceTurn) speak(payload.reply, true);
+      if (options.voiceTurn) speak(replyText, true);
     } catch (error) {
       hideThinking();
       if (insertedMessage && !attachmentRowsPersisted) {
