@@ -110,6 +110,7 @@
   function recognitionLocale() {
     const selected = el("speechLanguage")?.value;
     if (selected && selected !== "auto") return selected;
+    if (activeLanguage === "English" && activeSpeechLocale === "ur-PK") return "ur-PK";
     return SPEECH_INPUT_LOCALES[activeLanguage] || activeSpeechLocale || "ur-PK";
   }
   function detectLanguage(value) {
