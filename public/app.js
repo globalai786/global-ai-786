@@ -995,16 +995,15 @@
       .replace(/^~{3}.*$/gm, "")
       .replace(/^\s{0,3}#{1,6}\s*/gm, "")
       .replace(/^\s*>\s?/gm, "")
+      .replace(/^\s*(?:point\s*)?\d+(?:\s*[./-]\s*\d+)*(?:[.)])?\s*/gmi, "")
       .replace(/^\s*[-*+]\s+/gm, "")
-      .replace(/^\s*\d+[.)]\s+/gm, "")
       .replace(/^\s*[-*_]{3,}\s*$/gm, "")
       .replace(/\|/g, " ")
       .replace(/[*_~`]/g, "")
       .replace(/\s+/g, " ")
       .trim();
   }
-
-  function speak(text, thenListen = false, messageId = null) {
+  async function speak(text, thenListen = false, messageId = null) {
     if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
       toast("Read Aloud is not supported by this browser. Please try an updated Chrome or Edge browser.", true);
       return;
@@ -1018,14 +1017,25 @@
     const defaults = { Marketing: "female", Sales: "female", Personal: "female", Work: "female", Study: "male" };
     const preference = localStorage.getItem("global-ai-voice-" + activeAssistant) || defaults[activeAssistant] || "female";
     const isFemaleVoice = preference === "female";
-    const voices = synth.getVoices();
+    let voices = synth.getVoices();
+    if (!voices.length) {
+      await new Promise((resolve) => {
+        let settled = false;
+        const done = () => { if (settled) return; settled = true; resolve(); };
+        synth.addEventListener?.("voiceschanged", done, { once: true });
+        window.setTimeout(done, 500);
+      });
+      voices = synth.getVoices();
+    }
     const matching = voices.filter((candidate) => candidate.lang?.toLowerCase().startsWith(prefix));
-    const genderPattern = preference === "female"
-      ? /female|woman|zira|samantha|susan|victoria|aria|jenny|sonia|neerja|ava|emma|olivia|linda|natasha|heera|priya|swara/i
-      : /male|man|david|mark|guy|daniel|alex|ryan|thomas|james|george|liam|andrew|aaron|ravi|amit/i;
-    const chosenVoice = (preference && matching.find((candidate) => genderPattern.test(candidate.name)))
+    const femalePattern = /female|woman|zira|samantha|susan|victoria|aria|jenny|sonia|neerja|ava|emma|olivia|linda|natasha|heera|priya|swara|google.*female|microsoft.*(aria|jenny)|natural/i;
+    const malePattern = /male|man|david|mark|guy|daniel|alex|ryan|thomas|james|george|liam|andrew|aaron|ravi|amit/i;
+    const preferredPattern = preference === "female" ? femalePattern : malePattern;
+    const chosenVoice = matching.find((candidate) => preferredPattern.test(candidate.name))
+      || voices.find((candidate) => candidate.lang?.toLowerCase().startsWith(prefix) && preferredPattern.test(candidate.name))
       || matching.find((candidate) => candidate.default)
       || matching[0]
+      || voices.find((candidate) => candidate.lang?.toLowerCase().startsWith("en") && preferredPattern.test(candidate.name))
       || voices.find((candidate) => candidate.lang?.toLowerCase().startsWith("en"))
       || null;
 
@@ -1562,15 +1572,19 @@
       window.open(url.toString(), "_blank", "noopener");
     };
     const openAssistantChat = (assistant) => {
+      if (!["Personal", "Sales", "Work", "Study", "Marketing"].includes(assistant)) return;
       if (assistant === "Marketing") {
         openMarketAssistantTab();
         return;
       }
+      stopSpeaking();
       activeAssistant = assistant;
       document.querySelectorAll(".assistant-nav").forEach((item) => item.classList.toggle("active", item.dataset.assistant === activeAssistant));
       newChat();
       messageInput.placeholder = `Message ${activeAssistant} Assistant…`;
       el("topTitle").textContent = `${activeAssistant} Assistant`;
+      el("sidebar").classList.remove("open");
+      el("mobileMenu").setAttribute("aria-expanded", "false");
     };
     document.querySelectorAll(".assistant-nav").forEach((button) => button.addEventListener("click", () => openAssistantChat(button.dataset.assistant)));
     document.querySelectorAll("[data-prompt-assistant]").forEach((button) => button.addEventListener("click", () => openAssistantChat(button.dataset.promptAssistant)));
