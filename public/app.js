@@ -84,6 +84,7 @@
   let recognitionMode = null;
   let pendingVoiceSignup = null;
   let speakingMessageId = null;
+  let speechRunId = 0;
 
   function safeText(value, fallback = "") {
     return typeof value === "string" ? value : fallback;
@@ -993,7 +994,9 @@
       Kannada: "kn-IN", Malayalam: "ml-IN", Thai: "th-TH", Russian: "ru-RU",
       Chinese: "zh-CN", Japanese: "ja-JP", Korean: "ko-KR", French: "fr-FR",
       Spanish: "es-ES", German: "de-DE", Portuguese: "pt-BR", Italian: "it-IT",
-      Turkish: "tr-TR", Indonesian: "id-ID", English: "en-US"
+      Turkish: "tr-TR", Indonesian: "id-ID", Sinhala: "si-LK", Burmese: "my-MM",
+      Khmer: "km-KH", Lao: "lo-LA", Amharic: "am-ET", Georgian: "ka-GE",
+      Armenian: "hy-AM", Greek: "el-GR", Hebrew: "he-IL", English: "en-US"
     };
     return locales[label] || activeSpeechLocale || navigator.language || "en-US";
   }
@@ -1030,7 +1033,60 @@
       .replace(/\s+/g, " ")
       .trim();
   }
-  async function speak(text, thenListen = false, messageId = null) {
+  function splitSpeechQueue(value, locale, maxLength = 260) {
+    let sentenceParts = [];
+    try {
+      if (typeof Intl.Segmenter === "function") {
+        const segmenter = new Intl.Segmenter(locale, { granularity: "sentence" });
+        sentenceParts = Array.from(segmenter.segment(value), (part) => part.segment.trim()).filter(Boolean);
+      }
+    } catch { /* use punctuation fallback for browsers without sentence segmentation */ }
+    if (!sentenceParts.length) {
+      sentenceParts = value.match(/[^.!?。！？؟؛؛\\n]+[.!?。！？؟؛؛]?/g)?.map((part) => part.trim()).filter(Boolean) || [value];
+    }
+
+    const queue = [];
+    for (const sentence of sentenceParts) {
+      let remaining = sentence;
+      while (Array.from(remaining).length > maxLength) {
+        const chars = Array.from(remaining);
+        let cut = maxLength;
+        for (let index = maxLength; index >= Math.floor(maxLength * 0.58); index -= 1) {
+          if (/[\\s،؛۔,;:!?]/u.test(chars[index - 1] || "")) {
+            cut = index;
+            break;
+          }
+        }
+        queue.push(chars.slice(0, cut).join("").trim());
+        remaining = chars.slice(cut).join("").trim();
+      }
+      if (remaining) queue.push(remaining);
+    }
+    return queue.length ? queue : [value];
+  }
+
+  function findSpeechVoice(voices, locale, preference) {
+    const prefix = locale.toLowerCase().split("-")[0];
+    const matching = voices.filter((voice) => voice.lang?.toLowerCase().startsWith(prefix));
+    const exact = matching.filter((voice) => voice.lang?.toLowerCase() === locale.toLowerCase());
+
+    // Match names as complete words; "man" must not accidentally match "Samantha".
+    const femalePattern = /\\b(female|woman|zira|samantha|susan|victoria|aria|jenny|sonia|neerja|ava|emma|olivia|linda|natasha|heera|priya|swara|siri)\\b|microsoft.*\\b(aria|jenny|zira)\\b/i;
+    const malePattern = /\\b(male|man|david|mark|guy|daniel|alex|ryan|thomas|james|george|liam|andrew|aaron|ravi|amit|asad|ahmad|ahmed|rizwan|hamza|faisal|omar|hassan|mohammed|muhammad|khalid|waleed|salman|bilal|usman|zayd|prabhat|hemant|madhur)\\b|microsoft.*\\b(guy|ryan|davis|tony)\\b/i;
+    const preferred = preference === "female" ? femalePattern : malePattern;
+    const quality = /natural|neural|online|premium|enhanced/i;
+    return exact.find((voice) => preferred.test(voice.name) && quality.test(voice.name))
+      || matching.find((voice) => preferred.test(voice.name) && quality.test(voice.name))
+      || exact.find((voice) => preferred.test(voice.name))
+      || matching.find((voice) => preferred.test(voice.name))
+      || exact.find((voice) => voice.default)
+      || exact[0]
+      || matching.find((voice) => voice.default)
+      || matching[0]
+      || null;
+  }
+
+  function speak(text, thenListen = false, messageId = null) {
     if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
       toast("Read Aloud is not supported by this browser. Please try an updated Chrome or Edge browser.", true);
       return;
@@ -1040,97 +1096,88 @@
 
     const synth = window.speechSynthesis;
     const locale = speechLocale(cleanText);
-    const prefix = locale.toLowerCase().split("-")[0];
     const defaults = { Marketing: "female", Sales: "female", Personal: "female", Work: "female", Study: "male" };
     const preference = localStorage.getItem("global-ai-voice-" + activeAssistant) || defaults[activeAssistant] || "female";
     const isFemaleVoice = preference === "female";
-    // Do not wait for the browser voice list after a user's tap: waiting can
-    // lose the browser's audio-activation window and make the first tap appear
-    // unresponsive. Start immediately with the best voice currently available.
-    const voices = synth.getVoices();
-    const matching = voices.filter((candidate) => candidate.lang?.toLowerCase().startsWith(prefix));
-    const femalePattern = /female|woman|zira|samantha|susan|victoria|aria|jenny|sonia|neerja|ava|emma|olivia|linda|natasha|heera|priya|swara|google.*female|microsoft.*(aria|jenny)|natural/i;
-    const malePattern = /male|man|david|mark|guy|daniel|alex|ryan|thomas|james|george|liam|andrew|aaron|ravi|amit|asad|ahmad|ahmed|rizwan|hamza|faisal|omar|hassan|mohammed|muhammad|khalid|waleed|salman|bilal|usman|zayd|prabhat|hemant|madhur|microsoft.*(guy|ryan|davis|tony)|google.*(male|en-us)/i;
-    const preferredPattern = preference === "female" ? femalePattern : malePattern;
-    const qualityPattern = /natural|neural|online|premium|enhanced/i;
-    const exactLocale = voices.filter((candidate) => candidate.lang?.toLowerCase() === locale.toLowerCase());
-    const chosenVoice = exactLocale.find((candidate) => preferredPattern.test(candidate.name) && qualityPattern.test(candidate.name))
-      || matching.find((candidate) => preferredPattern.test(candidate.name) && qualityPattern.test(candidate.name))
-      || exactLocale.find((candidate) => preferredPattern.test(candidate.name))
-      || matching.find((candidate) => preferredPattern.test(candidate.name))
-      || matching.find((candidate) => candidate.default)
-      || matching[0]
-      || null;
+    const queue = splitSpeechQueue(cleanText, locale);
+    const runId = ++speechRunId;
 
-    // Split long answers: some mobile speech engines silently stop on large utterances.
-    const chunks = cleanText.match(/[^.!?。！？؟؛؛\n]+[.!?。！？؟؛؛]?/g)?.map((part) => part.trim()).filter(Boolean) || [cleanText];
-    const queue = [];
-    for (const part of chunks) {
-      let remaining = part;
-      while (remaining.length > 160) {
-        let cut = remaining.lastIndexOf(" ", 160);
-        if (cut < 65) cut = 160;
-        queue.push(remaining.slice(0, cut).trim());
-        remaining = remaining.slice(cut).trim();
-      }
-      if (remaining) queue.push(remaining);
-    }
-    if (synth.speaking || synth.pending) synth.cancel();
-    synth.resume();
+    // Cancel only the old queue, then start the first utterance synchronously
+    // in this click handler so Chrome/Edge keep the user's one-tap audio activation.
+    try { synth.cancel(); } catch { /* continue with the new utterance */ }
+    try { synth.resume(); } catch { /* browser may resume automatically */ }
     speakingMessageId = messageId;
     if (currentView === "chat") renderMessages();
-    let index = 0;
+
     let finished = false;
+    let index = 0;
     const finish = (failed = false) => {
-      if (finished) return;
+      if (finished || runId !== speechRunId) return;
       finished = true;
       speakingMessageId = null;
       if (currentView === "chat") renderMessages();
-      if (failed) toast("Read Aloud stopped. Check your device's speech/voice settings and try again.", true);
+      if (failed) {
+        toast("This device could not read this language with its available voice. Try another installed voice or language in your device's speech settings.", true);
+      }
       if (thenListen && voiceChatActive && !voiceChatMuted) {
         voiceTurnBusy = false;
         startRecognition("voice");
       }
     };
-    const playNext = () => {
-      if (finished || speakingMessageId !== messageId) return;
-      if (index >= queue.length) return finish();
-      const utterance = new SpeechSynthesisUtterance(queue[index++]);
-      utterance.lang = locale;
-      utterance.rate = activeAssistant === "Study" && !isFemaleVoice ? 0.93 : isFemaleVoice ? 0.98 : preference === "male" ? 0.96 : 0.98;
-      utterance.pitch = activeAssistant === "Study" && !isFemaleVoice ? 0.9 : isFemaleVoice ? 1.12 : preference === "male" ? 0.92 : 1;
-      if (chosenVoice) utterance.voice = chosenVoice;
+
+    const playChunk = (chunk, useDefaultVoice = false) => {
+      if (finished || runId !== speechRunId) return;
+      if (index >= queue.length && !chunk) return finish();
+
+      const chunkText = chunk || queue[index++];
+      const chunkLocale = speechLocale(chunkText);
+      const availableVoices = synth.getVoices();
+      const selectedVoice = useDefaultVoice ? null : findSpeechVoice(availableVoices, chunkLocale, preference);
+      const utterance = new SpeechSynthesisUtterance(chunkText);
+      utterance.lang = chunkLocale;
+      utterance.rate = activeAssistant === "Study" ? 0.97 : (isFemaleVoice ? 0.98 : preference === "male" ? 0.98 : 1);
+      utterance.pitch = activeAssistant === "Study" ? 0.96 : (isFemaleVoice ? 1.08 : preference === "male" ? 0.98 : 1);
       utterance.volume = 1;
-      utterance.onstart = () => { utterance.__globalAiStarted = true; };
+      if (selectedVoice) utterance.voice = selectedVoice;
+
       utterance.onend = () => {
-        if (index < queue.length) window.setTimeout(playNext, 45);
+        if (runId !== speechRunId || finished) return;
+        if (index < queue.length) window.setTimeout(() => playChunk(), 35);
         else finish();
       };
       utterance.onerror = (event) => {
-        if (event.error === "canceled" || event.error === "interrupted") return;
+        if (runId !== speechRunId || finished) return;
+        const reason = event?.error || "unknown";
+        if (reason === "canceled" || reason === "interrupted") {
+          finish(false);
+          return;
+        }
+        // Some devices expose a voice in the list that the active speech
+        // engine cannot actually start. Retry that same text once using the
+        // browser's default voice rather than stopping the whole answer.
+        if (selectedVoice && !useDefaultVoice) {
+          window.setTimeout(() => {
+            if (runId === speechRunId && !finished) playChunk(chunkText, true);
+          }, 40);
+          return;
+        }
         finish(true);
       };
+
       try {
         synth.resume();
         synth.speak(utterance);
-        window.setTimeout(() => {
-          if (!finished && !utterance.__globalAiStarted && !synth.speaking && !synth.pending) {
-            try {
-              synth.cancel();
-              synth.resume();
-              synth.speak(utterance);
-            } catch { finish(true); }
-          }
-        }, 850);
-      } catch { finish(true); }
-    };
-    // Start synchronously from the user's tap to preserve mobile browser user activation.
-    playNext();
-    window.setTimeout(() => {
-      if (!finished && speakingMessageId === messageId && !synth.speaking && !synth.pending) {
-        try { synth.resume(); } catch {}
+      } catch {
+        if (selectedVoice && !useDefaultVoice) {
+          playChunk(chunkText, true);
+        } else {
+          finish(true);
+        }
       }
-    }, 700);
+    };
+
+    if (queue.length) playChunk();
+    else finish();
   }
 
   function toggleReadAloud(message) {
@@ -1144,8 +1191,12 @@
   }
 
   function stopSpeaking() {
+    speechRunId += 1;
     speakingMessageId = null;
-    if ("speechSynthesis" in window) { window.speechSynthesis.cancel(); window.speechSynthesis.resume(); }
+    if ("speechSynthesis" in window) {
+      try { window.speechSynthesis.cancel(); } catch { /* already stopped */ }
+      try { window.speechSynthesis.resume(); } catch { /* optional */ }
+    }
   }
 
   function renderAttachmentPreviews() {
