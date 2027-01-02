@@ -3,8 +3,6 @@ const express = require("express");
 const cors = require("cors");
 const path = require("path");
 const dotenv = require("dotenv");
-const { createClient } = require("@supabase/supabase-js");
-const { GoogleGenAI } = require("@google/genai");
 
 const root = __dirname;
 
@@ -30,9 +28,6 @@ app.use(express.static(publicDir, {
   index: "index.html"
 }));
 
-const googleAI = geminiApiKey
-  ? new GoogleGenAI({ apiKey: geminiApiKey })
-  : null;
 
 function imageMatchesMime(bytes, mimeType) {
   if (mimeType === "image/jpeg") {
@@ -59,6 +54,7 @@ function imageMatchesMime(bytes, mimeType) {
 }
 
 function makeUserClient(accessToken) {
+  const { createClient } = require("@supabase/supabase-js");
   return createClient(supabaseUrl, supabasePublishableKey, {
     auth: {
       persistSession: false,
@@ -100,6 +96,11 @@ async function getRequestUser(req) {
   };
 }
 
+app.get("/healthz", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  return res.status(200).json({ status: "ok", service: "GLOBAL AI" });
+});
+
 app.get("/config", (req, res) => {
   if (!supabaseUrl || !supabasePublishableKey) {
     return res.status(503).json({
@@ -117,7 +118,7 @@ app.get("/config", (req, res) => {
 });
 
 app.post("/chat", async (req, res) => {
-  if (!googleAI) {
+  if (!geminiApiKey) {
     return res.status(503).json({
       error: "AI chat is not configured on this server."
     });
@@ -148,6 +149,9 @@ app.post("/chat", async (req, res) => {
   }
 
   try {
+    const { GoogleGenAI } = require("@google/genai");
+    const googleAI = new GoogleGenAI({ apiKey: geminiApiKey });
+
     const auth = await getRequestUser(req);
 
     if (!auth) {
