@@ -624,7 +624,7 @@
     Object.entries(ids).forEach(([name, id]) => { el(id).hidden = name !== view; });
     document.querySelectorAll(".nav-btn[data-view]").forEach((button) => button.classList.toggle("active", button.dataset.view === view));
     const titles = { chat: currentConversation?.title || "Global AI", history: "Chat history", gallery: "Gallery", saved: "Saved answers", settings: "Settings", voice: "Voice chat" };
-    el("topTitle").textContent = titles[view] || "Global AI";
+    el("topTitle").textContent = view === "chat" && activeAssistant === "Work" ? "My Git Assistant" : titles[view] || "Global AI";
     el("sidebar").classList.remove("open");
   }
 
@@ -660,7 +660,7 @@
     renderMessages();
     switchView("chat");
     el("welcome").hidden = currentMessages.length > 0;
-    messageInput.placeholder = `Message ${conversation.assistant === "General" ? "Global AI" : `${conversation.assistant} Assistant`}…`;
+    messageInput.placeholder = `Message ${conversation.assistant === "General" ? "Global AI" : conversation.assistant === "Work" ? "My Git Assistant" : `${conversation.assistant} Assistant`}…`;
   }
 
   async function renderHistory() {
@@ -1566,28 +1566,25 @@
     if (el("voiceExitButton")) el("voiceExitButton").addEventListener("click", exitVoiceChat);
     el("sidebarUser").addEventListener("click", () => switchView("settings"));
     document.querySelectorAll(".nav-btn[data-view]").forEach((button) => button.addEventListener("click", () => switchView(button.dataset.view)));
-    const openMarketAssistantTab = () => {
-      const url = new URL(window.location.href);
-      url.searchParams.set("assistant", "Marketing");
-      window.open(url.toString(), "_blank", "noopener");
-    };
-    const openAssistantChat = (assistant) => {
-      if (!["Personal", "Sales", "Work", "Study", "Marketing"].includes(assistant)) return;
-      if (assistant === "Marketing") {
-        openMarketAssistantTab();
-        return;
-      }
+    const openAssistantChat = (assistantValue) => {
+      const aliases = {
+        personal: "Personal", sales: "Sales", work: "Work",
+        study: "Study", marketing: "Marketing", market: "Marketing"
+      };
+      const assistant = aliases[String(assistantValue || "").trim().toLowerCase()];
+      if (!assistant) return;
       stopSpeaking();
       activeAssistant = assistant;
       document.querySelectorAll(".assistant-nav").forEach((item) => item.classList.toggle("active", item.dataset.assistant === activeAssistant));
       newChat();
-      messageInput.placeholder = `Message ${activeAssistant} Assistant…`;
-      el("topTitle").textContent = `${activeAssistant} Assistant`;
+      const displayName = assistant === "Work" ? "My Git Assistant" : assistant === "Marketing" ? "Market Assistant" : `${assistant} Assistant`;
+      messageInput.placeholder = `Message ${displayName}…`;
+      el("topTitle").textContent = displayName;
       el("sidebar").classList.remove("open");
       el("mobileMenu").setAttribute("aria-expanded", "false");
     };
     document.querySelectorAll(".assistant-nav").forEach((button) => button.addEventListener("click", () => openAssistantChat(button.dataset.assistant)));
-    document.querySelectorAll("[data-prompt-assistant]").forEach((button) => button.addEventListener("click", () => openAssistantChat(button.dataset.promptAssistant)));
+    document.querySelectorAll("[data-prompt-assistant]").forEach((button) => button.addEventListener("click", () => openAssistantChat(button.dataset.promptAssistant)));\n    el("projectSearch")?.addEventListener("input", (event) => {\n      const query = event.target.value.trim().toLocaleLowerCase();\n      el("historyList")?.querySelectorAll(".history-row").forEach((row) => { row.hidden = !row.textContent.toLocaleLowerCase().includes(query); });\n      if (currentUser && currentView === "history" && !el("historyList").children.length) renderHistory();\n    });
     ["Personal", "Marketing", "Sales", "Work", "Study"].forEach((assistant) => {
       const control = el("voice-" + assistant.toLowerCase());
       if (!control) return;
