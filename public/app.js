@@ -1020,16 +1020,10 @@
     const defaults = { Marketing: "female", Sales: "female", Personal: "female", Work: "female", Study: "male" };
     const preference = localStorage.getItem("global-ai-voice-" + activeAssistant) || defaults[activeAssistant] || "female";
     const isFemaleVoice = preference === "female";
-    let voices = synth.getVoices();
-    if (!voices.length) {
-      await new Promise((resolve) => {
-        let settled = false;
-        const done = () => { if (settled) return; settled = true; resolve(); };
-        synth.addEventListener?.("voiceschanged", done, { once: true });
-        window.setTimeout(done, 500);
-      });
-      voices = synth.getVoices();
-    }
+    // Do not wait for the browser voice list after a user's tap: waiting can
+    // lose the browser's audio-activation window and make the first tap appear
+    // unresponsive. Start immediately with the best voice currently available.
+    const voices = synth.getVoices();
     const matching = voices.filter((candidate) => candidate.lang?.toLowerCase().startsWith(prefix));
     const femalePattern = /female|woman|zira|samantha|susan|victoria|aria|jenny|sonia|neerja|ava|emma|olivia|linda|natasha|heera|priya|swara|google.*female|microsoft.*(aria|jenny)|natural/i;
     const malePattern = /male|man|david|mark|guy|daniel|alex|ryan|thomas|james|george|liam|andrew|aaron|ravi|amit/i;
@@ -1038,8 +1032,6 @@
       || voices.find((candidate) => candidate.lang?.toLowerCase().startsWith(prefix) && preferredPattern.test(candidate.name))
       || matching.find((candidate) => candidate.default)
       || matching[0]
-      || voices.find((candidate) => candidate.lang?.toLowerCase().startsWith("en") && preferredPattern.test(candidate.name))
-      || voices.find((candidate) => candidate.lang?.toLowerCase().startsWith("en"))
       || null;
 
     // Split long answers: some mobile speech engines silently stop on large utterances.
