@@ -89,32 +89,36 @@
   let activeLanguage = "English";
   let activeSpeechLocale = (navigator.language || "en-US");
   function detectLanguage(value) {
-    const text = String(value || "");
-    if (/[ښږڅډړټڼګځ]/.test(text)) return "Pashto";
-    if (/[ٹڈڑںھہےپچژگک]/.test(text)) return "Urdu";
-    if (/[\\u0D80-\\u0DFF]/.test(text)) return "Sinhala";
-    if (/[\\u1000-\\u109F]/.test(text)) return "Burmese";
-    if (/[\\u1780-\\u17FF]/.test(text)) return "Khmer";
-    if (/[\\u0E80-\\u0EFF]/.test(text)) return "Lao";
-    if (/[\\u1200-\\u137F]/.test(text)) return "Amharic";
-    if (/[\\u10A0-\\u10FF]/.test(text)) return "Georgian";
-    if (/[\\u0530-\\u058F]/.test(text)) return "Armenian";
-    if (/[\\u0370-\\u03FF]/.test(text)) return "Greek";
-    if (/[\\u0590-\\u05FF]/.test(text)) return "Hebrew";
-    if (/[\\u0E00-\\u0E7F]/.test(text)) return "Thai";
-    if (/[\\u0400-\\u04FF]/.test(text)) return "Russian";
-    if (/[\\u3040-\\u30FF]/.test(text)) return "Japanese";
-    if (/[\\u4E00-\\u9FFF]/.test(text)) return "Chinese";
-    if (/[\\uAC00-\\uD7AF]/.test(text)) return "Korean";
-    if (/[\\u0A00-\\u0A7F]/.test(text)) return "Punjabi";
-    if (/[\\u0B80-\\u0BFF]/.test(text)) return "Tamil";
-    if (/[\\u0C00-\\u0C7F]/.test(text)) return "Telugu";
-    if (/[\\u0C80-\\u0CFF]/.test(text)) return "Kannada";
-    if (/[\\u0D00-\\u0D7F]/.test(text)) return "Malayalam";
-    if (/[\\u0980-\\u09FF]/.test(text)) return "Bengali";
-    if (/[\\u0900-\\u097F]/.test(text)) return "Hindi";
-    if (/[\\u0600-\\u06FF]/.test(text)) return "Arabic";
+    const text = String(value || "").normalize("NFC").trim();
+    if (!text) return "English";
+    if (/[\u0D80-\u0DFF]/u.test(text)) return "Sinhala";
+    if (/[\u1000-\u109F]/u.test(text)) return "Burmese";
+    if (/[\u1780-\u17FF]/u.test(text)) return "Khmer";
+    if (/[\u0E80-\u0EFF]/u.test(text)) return "Lao";
+    if (/[\u1200-\u137F]/u.test(text)) return "Amharic";
+    if (/[\u10A0-\u10FF]/u.test(text)) return "Georgian";
+    if (/[\u0530-\u058F]/u.test(text)) return "Armenian";
+    if (/[\u0370-\u03FF]/u.test(text)) return "Greek";
+    if (/[\u0590-\u05FF]/u.test(text)) return "Hebrew";
+    if (/[\u0E00-\u0E7F]/u.test(text)) return "Thai";
+    if (/[\u0400-\u04FF]/u.test(text)) return "Russian";
+    if (/[\u3040-\u30FF]/u.test(text)) return "Japanese";
+    if (/[\u4E00-\u9FFF]/u.test(text)) return "Chinese";
+    if (/[\uAC00-\uD7AF]/u.test(text)) return "Korean";
+    if (/[\u0A00-\u0A7F]/u.test(text)) return "Punjabi";
+    if (/[\u0B80-\u0BFF]/u.test(text)) return "Tamil";
+    if (/[\u0C00-\u0C7F]/u.test(text)) return "Telugu";
+    if (/[\u0C80-\u0CFF]/u.test(text)) return "Kannada";
+    if (/[\u0D00-\u0D7F]/u.test(text)) return "Malayalam";
+    if (/[\u0980-\u09FF]/u.test(text)) return "Bengali";
+    if (/[\u0900-\u097F]/u.test(text)) return "Hindi";
+    if (/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/u.test(text)) {
+      if (/[ښږڅډړټڼګځ]/u.test(text)) return "Pashto";
+      if (/[پچژگک]/u.test(text)) return "Urdu";
+      return "Arabic";
+    }
     const lower = text.toLowerCase();
+    if (/\b(kya|kaise|kaisay|kyun|mujhe|aap|apka|apki|hai|hain|ho|tha|thi|karna|karo|batao|samjhao|urdu|zabaan|kitab|parhai|acha|achha|theek|shukriya|mehrbani)\b/.test(lower)) return "Urdu";
     if (/\b(bonjour|merci|avec|pour|vous|je|suis|est|une|des|les)\b/.test(lower)) return "French";
     if (/\b(hola|gracias|por favor|buenos|buenas|usted|estoy|quiero|para|los|las)\b/.test(lower)) return "Spanish";
     if (/\b(hallo|danke|bitte|und|ich|nicht|ist|sind|mit|für)\b/.test(lower)) return "German";
@@ -1417,6 +1421,9 @@
     recognitionMode = mode;
     instance.continuous = true;
     instance.interimResults = true;
+    instance.onaudiostart = () => {
+      if (mode === "voice" && voiceChatActive && !voiceChatMuted) el("voiceChatStatus").textContent = "Listening…";
+    };
     instance.maxAlternatives = 1;
     instance.lang = activeSpeechLocale || navigator.language || "en-US";
     instance.onresult = (event) => handleRecognitionResult(event, mode);
@@ -1465,10 +1472,10 @@
     if (code === "no-speech" || code === "aborted") return;
     if (mode === "dictation") {
       el("composerStatus").textContent = code === "not-allowed" ? "Microphone permission was denied." : `Voice typing stopped: ${code}.`;
-      if (code === "not-allowed") stopDictation();
+      if (code === "not-allowed" || code === "service-not-allowed") stopDictation();
     } else {
       el("voiceChatStatus").textContent = code === "not-allowed" ? "Microphone permission was denied." : `Voice chat issue: ${code}.`;
-      if (code === "not-allowed") stopVoiceChat();
+      if (code === "not-allowed" || code === "service-not-allowed") stopVoiceChat();
     }
   }
 
@@ -1477,14 +1484,14 @@
     if (mode === "dictation" && dictationActive) {
       clearTimeout(dictationRestartTimer);
       dictationRestartTimer = setTimeout(() => {
-        if (dictationActive) startRecognition("dictation");
-      }, 300);
+        if (dictationActive && recognitionMode === "dictation") startRecognition("dictation");
+      }, 650);
       return;
     }
     if (mode === "voice" && voiceChatActive && !voiceChatMuted && !voiceTurnBusy) {
       setTimeout(() => {
-        if (voiceChatActive && !voiceChatMuted && !voiceTurnBusy) startRecognition("voice");
-      }, 350);
+        if (voiceChatActive && !voiceChatMuted && !voiceTurnBusy && recognitionMode === "voice") startRecognition("voice");
+      }, 700);
     }
   }
 
