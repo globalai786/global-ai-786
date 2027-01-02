@@ -202,7 +202,7 @@
     .assistant-avatar{width:9px;height:9px;display:block;flex:0 0 9px;border-radius:50%;background:#9aa7bd}
     .assistant-avatar.female{background:#a88acb}
     .assistant-avatar.male{background:#7e9fce}
-    .projects-group{padding-top:8px;border-top:1px solid #edf0f5}
+    .projects-group{padding-top:8px;border-top:1px solid #edf0f5}.project-search-wrap{display:block;padding:0 5px}.project-search{width:100%;height:34px;padding:7px 10px;border:1px solid #e3e8f1;border-radius:9px;background:#fff;color:#26354d;font-size:11px;outline:0}.project-search:focus{border-color:#a9bdf6;box-shadow:0 0 0 3px #3569e814}.assistant-list .nav-btn{min-height:37px;padding:8px 10px;font-size:12px}#newChatButton{min-height:38px;padding:8px 10px;font-size:12px}
     .projects-group .nav-btn{min-height:40px}
     .topbar{height:68px;flex-basis:68px;padding-inline:clamp(16px,3vw,34px)}
     .chat-view{background:linear-gradient(180deg,#fff 0%,#fcfdff 100%)}
@@ -434,12 +434,12 @@
         <button class="nav-btn assistant-nav" type="button" data-assistant="Personal"><span class="assistant-avatar female" aria-hidden="true"></span><span data-i18n="personal">Personal assistant</span></button>
         <button class="nav-btn assistant-nav" type="button" data-assistant="Marketing"><span class="assistant-avatar female" aria-hidden="true"></span><span data-i18n="marketing">Market assistant</span></button>
         <button class="nav-btn assistant-nav" type="button" data-assistant="Sales"><span class="assistant-avatar female" aria-hidden="true"></span><span>Sales assistant</span></button>
-         <button class="nav-btn assistant-nav" type="button" data-assistant="Work"><span class="assistant-avatar male" aria-hidden="true"></span><span data-i18n="work">Work assistant</span></button>
+         <button class="nav-btn assistant-nav" type="button" data-assistant="Work"><span class="assistant-avatar male" aria-hidden="true"></span><span>My Git Assistant</span></button>
         <button class="nav-btn assistant-nav" type="button" data-assistant="Study"><span class="assistant-avatar male" aria-hidden="true"></span><span data-i18n="study">Study assistant</span></button>
       </div>
       <div class="nav-group projects-group">
         <div class="nav-heading">Projects</div>
-        <button class="nav-btn" type="button" data-view="history"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 10a4 4 0 0 1 8 0v2a4 4 0 0 1-8 0v-2ZM12 16v2"/></svg><span>Voice history</span></button>
+        <label class="project-search-wrap"><input id="projectSearch" class="project-search" type="search" placeholder="Search projects and chats…" aria-label="Search projects and chats"></label><button class="nav-btn" type="button" data-view="history"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 10a4 4 0 0 1 8 0v2a4 4 0 0 1-8 0v-2ZM12 16v2"/></svg><span>All projects</span></button>
       </div>
       <div class="nav-group">
         <div class="nav-heading" data-i18n="account">Account</div>
@@ -456,7 +456,7 @@
       </header>
 
       <section id="chatView" class="view chat-view">
-        <div id="welcome" class="welcome"><span class="welcome-kicker">❄ 2027 · A FRESH WINTER BEGINNING</span><h1>Hello, I am <span>Global AI</span></h1><p class="new-year-message">Wishing you a happy, successful and inspiring 2027! ✨</p><div class="assistant-cards"><button class="assistant-card" data-prompt-assistant="Marketing" type="button"><strong>Market assistant</strong><small>Shopify, store design, products, branding, and business growth.</small></button><button class="assistant-card" data-prompt-assistant="Sales" type="button"><strong>Sales assistant</strong><small>Friendly help with customers, sales conversations, follow-ups, and closing deals.</small></button><button class="assistant-card" data-prompt-assistant="Work" type="button"><strong>Work assistant</strong><small>Professional help with tasks, plans, writing, and deliverables.</small></button><button class="assistant-card" data-prompt-assistant="Study" type="button"><strong>Study assistant</strong><small>Your patient teacher for clear lessons, examples, and step-by-step learning.</small></button><button class="assistant-card" data-prompt-assistant="Personal" type="button"><strong>Personal assistant</strong><small>A friendly listener for thoughtful help with everyday life.</small></button></div></div>
+        <div id="welcome" class="welcome"><span class="welcome-kicker">❄ 2027 · A FRESH WINTER BEGINNING</span><h1>Hello, I am <span>Global AI</span></h1><p class="new-year-message">Wishing you a happy, successful and inspiring 2027! ✨</p><div class="assistant-cards"><button class="assistant-card" data-prompt-assistant="Marketing" type="button"><strong>Market assistant</strong><small>Shopify, store design, products, branding, and business growth.</small></button><button class="assistant-card" data-prompt-assistant="Sales" type="button"><strong>Sales assistant</strong><small>Friendly help with customers, sales conversations, follow-ups, and closing deals.</small></button><button class="assistant-card" data-prompt-assistant="Work" type="button"><strong>My Git Assistant</strong><small>Your workspace for projects, tasks, planning, writing, and code.</small></button><button class="assistant-card" data-prompt-assistant="Study" type="button"><strong>Study assistant</strong><small>Your patient teacher for clear lessons, examples, and step-by-step learning.</small></button><button class="assistant-card" data-prompt-assistant="Personal" type="button"><strong>Personal assistant</strong><small>A friendly listener for thoughtful help with everyday life.</small></button></div></div>
         <div id="messages" class="messages" aria-live="polite"></div>
         <div class="composer-wrap"><div class="composer"><div id="attachmentStrip" class="attachment-strip" hidden></div><input id="imageInput" class="hidden-input" type="file" accept="image/jpeg,image/png,image/webp" multiple><div class="composer-row"><button id="attachButton" class="circle-btn" type="button" title="Attach images" aria-label="Attach images"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><textarea id="messageInput" rows="1" maxlength="12000" placeholder="Message Global AI" aria-label="Message Global AI"></textarea><button id="dictationButton" class="circle-btn" type="button" title="Start voice typing" aria-label="Start voice typing"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button><button id="sendButton" class="send-btn" type="button" title="Send message" aria-label="Send message"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></div><div class="composer-bottom"><div id="composerStatus" class="composer-status" aria-live="polite"></div><span class="composer-note">AI can make mistakes. Check important information.</span></div></div></div>
       </section>
@@ -470,6 +470,6 @@
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <div id="modalBackdrop" class="modal-backdrop" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><h2 id="modalTitle"></h2><p id="modalText"></p><div id="modalActions" class="modal-actions"></div></div></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/app.js?v=20270102-fixes2" defer></script>
+  <script src="/app.js?v=20270102-workspace3" defer></script>
 </body>
 </html>
