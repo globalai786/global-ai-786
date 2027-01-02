@@ -1049,7 +1049,7 @@
     const voices = synth.getVoices();
     const matching = voices.filter((candidate) => candidate.lang?.toLowerCase().startsWith(prefix));
     const femalePattern = /female|woman|zira|samantha|susan|victoria|aria|jenny|sonia|neerja|ava|emma|olivia|linda|natasha|heera|priya|swara|google.*female|microsoft.*(aria|jenny)|natural/i;
-    const malePattern = /male|man|david|mark|guy|daniel|alex|ryan|thomas|james|george|liam|andrew|aaron|ravi|amit|microsoft.*(guy|ryan|davis|tony)|google.*(male|en-us)/i;
+    const malePattern = /male|man|david|mark|guy|daniel|alex|ryan|thomas|james|george|liam|andrew|aaron|ravi|amit|asad|ahmad|ahmed|rizwan|hamza|faisal|omar|hassan|mohammed|muhammad|khalid|waleed|salman|bilal|usman|zayd|prabhat|hemant|madhur|microsoft.*(guy|ryan|davis|tony)|google.*(male|en-us)/i;
     const preferredPattern = preference === "female" ? femalePattern : malePattern;
     const qualityPattern = /natural|neural|online|premium|enhanced/i;
     const exactLocale = voices.filter((candidate) => candidate.lang?.toLowerCase() === locale.toLowerCase());
@@ -1463,7 +1463,7 @@
     }
     if (receivedSpeech && voiceTranscriptFinal) {
       clearTimeout(voiceSilenceTimer);
-      voiceSilenceTimer = window.setTimeout(() => submitVoiceTranscript(), 2300);
+      voiceSilenceTimer = window.setTimeout(() => submitVoiceTranscript(), activeAssistant === "Study" ? 4200 : 2300);
     }
   }
 
