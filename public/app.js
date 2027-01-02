@@ -1583,6 +1583,11 @@
       const displayName = assistant === "Work" ? "My Git Assistant" : assistant === "Marketing" ? "Market Assistant" : `${assistant} Assistant`;
       messageInput.placeholder = `Message ${displayName}…`;
       el("topTitle").textContent = displayName;
+      el("welcome").hidden = false;
+      const welcomeHeading = el("welcome").querySelector("h1");
+      const welcomeMessage = el("welcome").querySelector(".new-year-message");
+      if (welcomeHeading) welcomeHeading.textContent = "Hello, I am " + displayName;
+      if (welcomeMessage) welcomeMessage.textContent = "I am here and ready to help you. What would you like to do today?";
       el("sidebar").classList.remove("open");
       el("mobileMenu").setAttribute("aria-expanded", "false");
     };
