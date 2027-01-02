@@ -625,6 +625,7 @@
     document.querySelectorAll(".nav-btn[data-view]").forEach((button) => button.classList.toggle("active", button.dataset.view === view));
     const titles = { chat: currentConversation?.title || "Global AI", history: "Chat history", gallery: "Gallery", saved: "Saved answers", settings: "Settings", voice: "Voice chat" };
     el("topTitle").textContent = view === "chat" && activeAssistant === "Work" ? "My Git Assistant" : titles[view] || "Global AI";
+    if (view === "history") renderHistory();
     el("sidebar").classList.remove("open");
   }
 
@@ -688,6 +689,8 @@
       const remove = actionButton("Delete", "trash", () => deleteConversation(item.id));
       actions.append(open, remove);
       row.append(main, actions);
+      const projectQuery = el("projectSearch")?.value.trim().toLocaleLowerCase() || "";
+      row.hidden = Boolean(projectQuery) && !row.textContent.toLocaleLowerCase().includes(projectQuery);
       list.append(row);
     });
   }
