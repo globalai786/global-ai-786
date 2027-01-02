@@ -828,9 +828,109 @@
       } else header.textContent = "GLOBAL AI 786";
       wrapper.append(header);
     }
+  function appendInlineFormatting(parent, value) {
+    const pattern = /(\*\*[^*]+\*\*|__[^_]+__|\*[^*\n]+\*|_[^_\n]+_|\`[^\`]+\`|\[[^\]]+\]\(https?:\/\/[^)]+\))/g;
+    let last = 0;
+    for (const match of String(value).matchAll(pattern)) {
+      if (match.index > last) parent.append(document.createTextNode(value.slice(last, match.index)));
+      const token = match[0];
+      let node;
+      if (token.startsWith("**") || token.startsWith("__")) {
+        node = document.createElement("strong");
+        node.textContent = token.slice(2, -2);
+      } else if (token.startsWith("`")) {
+        node = document.createElement("code");
+        node.textContent = token.slice(1, -1);
+      } else if (token.startsWith("[")) {
+        const linkMatch = /^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/.exec(token);
+        node = document.createElement("a");
+        node.textContent = linkMatch[1];
+        node.href = linkMatch[2];
+        node.target = "_blank";
+        node.rel = "noopener noreferrer";
+      } else {
+        node = document.createElement("em");
+        node.textContent = token.slice(1, -1);
+      }
+      parent.append(node);
+      last = match.index + token.length;
+    }
+    if (last < value.length) parent.append(document.createTextNode(value.slice(last)));
+  }
+
+  function renderFormattedMessage(container, source) {
+    const lines = String(source || "").replace(/\r\n?/g, "\n").split("\n");
+    let paragraph = [];
+    let list = null;
+    let listType = "";
+    let inCode = false;
+    let codeLines = [];
+    const flushParagraph = () => {
+      if (!paragraph.length) return;
+      const node = document.createElement("p");
+      appendInlineFormatting(node, paragraph.join(" ").trim());
+      container.append(node);
+      paragraph = [];
+    };
+    const flushList = () => {
+      if (!list) return;
+      container.append(list);
+      list = null;
+      listType = "";
+    };
+    for (const line of lines) {
+      if (/^\s*```/.test(line)) {
+        flushParagraph(); flushList();
+        if (inCode) {
+          const pre = document.createElement("pre");
+          const code = document.createElement("code");
+          code.textContent = codeLines.join("\n");
+          pre.append(code); container.append(pre);
+          codeLines = []; inCode = false;
+        } else inCode = true;
+        continue;
+      }
+      if (inCode) { codeLines.push(line); continue; }
+      if (!line.trim()) { flushParagraph(); flushList(); continue; }
+      const heading = /^\s{0,3}(#{1,3})\s+(.+)$/.exec(line);
+      if (heading) {
+        flushParagraph(); flushList();
+        const node = document.createElement("h" + heading[1].length);
+        appendInlineFormatting(node, heading[2]);
+        container.append(node); continue;
+      }
+      const bullet = /^\s*[-*+]\s+(.+)$/.exec(line);
+      const ordered = /^\s*\d+[.)]\s+(.+)$/.exec(line);
+      if (bullet || ordered) {
+        flushParagraph();
+        const kind = bullet ? "ul" : "ol";
+        if (!list || listType !== kind) { flushList(); list = document.createElement(kind); listType = kind; }
+        const item = document.createElement("li");
+        appendInlineFormatting(item, (bullet || ordered)[1]);
+        list.append(item); continue;
+      }
+      const quote = /^\s*>\s?(.*)$/.exec(line);
+      if (quote) {
+        flushParagraph(); flushList();
+        const node = document.createElement("blockquote");
+        appendInlineFormatting(node, quote[1]);
+        container.append(node); continue;
+      }
+      flushList();
+      paragraph.push(line.trim());
+    }
+    flushParagraph(); flushList();
+    if (inCode && codeLines.length) {
+      const pre = document.createElement("pre");
+      const code = document.createElement("code");
+      code.textContent = codeLines.join("\n");
+      pre.append(code); container.append(pre);
+    }
+  }
+
     const body = document.createElement("div");
     body.className = "message-body";
-    body.textContent = item.content || "";
+    renderFormattedMessage(body, item.content || "");
     wrapper.append(body);
     if (item.attachments?.length) {
       const attachments = document.createElement("div");
@@ -937,12 +1037,30 @@
     const locales = {
       Urdu: "ur-PK", Pashto: "ps-AF", Arabic: "ar-SA", Hindi: "hi-IN",
       Bengali: "bn-BD", Punjabi: "pa-IN", Tamil: "ta-IN", Telugu: "te-IN",
-      Kannada: "kn-IN", Malayalam: "ml-IN", Thai: "th-TH", Russian: "ru-RU",
-      Chinese: "zh-CN", Japanese: "ja-JP", Korean: "ko-KR", French: "fr-FR",
-      Spanish: "es-ES", German: "de-DE", Portuguese: "pt-BR", Italian: "it-IT",
-      Turkish: "tr-TR", Indonesian: "id-ID", English: "en-US"
+      Kannada: "kn-IN", Malayalam: "ml-IN", Sinhala: "si-LK", Burmese: "my-MM",
+      Khmer: "km-KH", Lao: "lo-LA", Amharic: "am-ET", Georgian: "ka-GE",
+      Armenian: "hy-AM", Greek: "el-GR", Hebrew: "he-IL", Thai: "th-TH",
+      Russian: "ru-RU", Japanese: "ja-JP", Chinese: "zh-CN", Korean: "ko-KR",
+      French: "fr-FR", Spanish: "es-ES", German: "de-DE", Portuguese: "pt-BR",
+      Italian: "it-IT", Turkish: "tr-TR", Indonesian: "id-ID", English: "en-US"
     };
+    if (label === "Hindko") return "ur-PK";
     return locales[label] || activeSpeechLocale || navigator.language || "en-US";
+  }
+
+  function plainSpeechText(value) {
+    return String(value || "")
+      .replace(/```[\s\S]*?```/g, " ")
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, "$1")
+      .replace(/^\s{0,3}#{1,6}\s+/gm, "")
+      .replace(/^\s*[-*+]\s+/gm, "")
+      .replace(/^\s*\d+[.)]\s+/gm, "")
+      .replace(/[>*_~`]/g, "")
+      .replace(/https?:\/\/\S+/g, " ")
+      .replace(/[ \t]+/g, " ")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
   }
 
   function downloadAnswer(message) {
@@ -963,7 +1081,7 @@
       toast("Read Aloud is not supported by this browser. Please try an updated Chrome or Edge browser.", true);
       return;
     }
-    const cleanText = String(text || "").replace(/\\s+/g, " ").trim();
+    const cleanText = plainSpeechText(text).replace(/\s+/g, " ").trim();
     if (!cleanText) return toast("There is no text to read yet.", true);
 
     const synth = window.speechSynthesis;
@@ -976,14 +1094,17 @@
     const genderPattern = preference === "female"
       ? /female|woman|zira|samantha|susan|victoria|aria|jenny|sonia|neerja|ava|emma|olivia|linda|natasha|heera|priya|swara/i
       : /male|man|david|mark|guy|daniel|alex|ryan|thomas|james|george|liam|andrew|aaron|ravi|amit/i;
-    const chosenVoice = (preference && matching.find((candidate) => genderPattern.test(candidate.name)))
-      || matching.find((candidate) => candidate.default)
-      || matching[0]
-      || voices.find((candidate) => candidate.lang?.toLowerCase().startsWith("en"))
+    const exactLocale = voices.filter((candidate) => candidate.lang?.toLowerCase() === locale.toLowerCase());
+    const localeVoices = exactLocale.length ? exactLocale : matching;
+    const chosenVoice = (preference && localeVoices.find((candidate) => genderPattern.test(candidate.name)))
+      || localeVoices.find((candidate) => candidate.default)
+      || localeVoices[0]
       || null;
 
-    // Split long answers: some mobile speech engines silently stop on large utterances.
-    const chunks = cleanText.match(/[^.!?。！？]+[.!?。！？]?/g)?.map((part) => part.trim()).filter(Boolean) || [cleanText];
+    // Keep the requested language on the utterance; never force an English voice
+    // onto Urdu, Pashto, Arabic, or another language when no matching voice exists.
+    // Split at sentence boundaries used by Latin, Urdu, Arabic, and CJK writing.
+    const chunks = cleanText.match(/[^.!?؟۔。！？]+[.!?؟۔。！？]?/g)?.map((part) => part.trim()).filter(Boolean) || [cleanText];
     const queue = [];
     for (const part of chunks) {
       let remaining = part;
