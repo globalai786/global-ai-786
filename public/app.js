@@ -1247,6 +1247,7 @@
       renderMessages();
       showThinking();
       messageInput.value = "";
+      messageInput.style.height = "auto";
       selectedFiles = [];
       renderAttachmentPreviews();
       el("welcome").hidden = true;
@@ -1424,7 +1425,7 @@
     }
     if (receivedSpeech && voiceTranscriptFinal) {
       clearTimeout(voiceSilenceTimer);
-      voiceSilenceTimer = window.setTimeout(() => submitVoiceTranscript(), 1700);
+      voiceSilenceTimer = window.setTimeout(() => submitVoiceTranscript(), 2300);
     }
   }
 
@@ -1439,7 +1440,7 @@
     try { recognition?.stop(); } catch { /* already stopped */ }
     messageInput.value = finalText;
     messageInput.dispatchEvent(new Event("input", { bubbles: true }));
-    el("voiceChatStatus").textContent = "Your message is ready. Sending…";
+    el("composerStatus").textContent = "I heard you. Sending your complete message…";
     sendMessage({ text: finalText, files: [], voiceTurn: true });
   }
 
@@ -1453,9 +1454,9 @@
     }
 
     const fatal = code === "not-allowed" || code === "service-not-allowed" || code === "audio-capture";
-    el("voiceChatStatus").textContent = fatal
+    el("composerStatus").textContent = fatal
       ? (code === "not-allowed" ? "Microphone permission was denied. Allow microphone access in your browser, then start again." : "Microphone is unavailable. Check your device and browser permissions.")
-      : "Connection interrupted. Reconnecting to voice chat…";
+      : "Connection interrupted. Reconnecting microphone…";
     if (fatal) {
       stopVoiceChat();
       return;
@@ -1508,8 +1509,8 @@
     voiceTranscriptInterim = "";
     clearTimeout(voiceSilenceTimer);
     voiceChatActive = true;
-    switchView("voice");
-    el("voiceChatStatus").textContent = "Listening. Speak when ready.";
+    switchView("chat");
+    el("composerStatus").textContent = "Listening… your words will appear in the message box. Pause to send.";
     el("voiceOrb").classList.add("active");
     updateVoiceChatControls();
     startRecognition("voice");
@@ -1534,7 +1535,7 @@
       voiceChatActive = true;
       voiceTurnBusy = false;
       startRecognition("voice");
-      el("voiceChatStatus").textContent = "Listening. Speak when ready.";
+      el("composerStatus").textContent = "Listening… speak naturally. Your words will appear here.";
     }
     updateVoiceChatControls();
   }
@@ -1548,7 +1549,7 @@
         recognition = null;
         recognitionMode = null;
       }
-      el("voiceChatStatus").textContent = "Microphone muted. Tap Unmute to continue.";
+      el("composerStatus").textContent = "Microphone muted. Tap Unmute to continue.";
     } else {
       el("voiceChatStatus").textContent = "Listening. Speak when ready.";
       startRecognition("voice");
@@ -1569,7 +1570,7 @@
       recognitionMode = null;
     }
     stopSpeaking();
-    el("voiceChatStatus").textContent = "Voice chat stopped. Start the microphone to continue.";
+    el("composerStatus").textContent = "Voice chat stopped.";
     updateVoiceChatControls();
   }
 
@@ -1600,6 +1601,10 @@
     imageInput.addEventListener("change", () => addSelectedFiles(imageInput.files));
     el("dictationButton").addEventListener("click", startDictation);
     el("sendButton").addEventListener("click", () => sendMessage());
+    messageInput.addEventListener("input", () => {
+      messageInput.style.height = "auto";
+      messageInput.style.height = `${Math.min(messageInput.scrollHeight, 180)}px`;
+    });
     messageInput.addEventListener("keydown", (event) => {
       if (event.key === "Enter" && !event.shiftKey) {
         event.preventDefault();
