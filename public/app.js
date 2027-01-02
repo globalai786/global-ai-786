@@ -1607,14 +1607,6 @@
     el("attachButton").addEventListener("click", () => imageInput.click());
     imageInput.addEventListener("change", () => addSelectedFiles(imageInput.files));
     el("dictationButton").addEventListener("click", startDictation);
-    el("speechLanguage")?.addEventListener("change", () => {
-      activeSpeechLocale = el("speechLanguage").value === "auto" ? (navigator.language || "en-US") : el("speechLanguage").value;
-      const wasDictating = dictationActive;
-      const wasVoiceChat = voiceChatActive;
-      if (wasDictating) { stopDictation(); startDictation(); }
-      else if (wasVoiceChat && !voiceChatMuted && !voiceTurnBusy) startRecognition("voice");
-      el("composerStatus").textContent = `Voice recognition language: ${el("speechLanguage").selectedOptions[0]?.textContent || "selected"}.`;
-    });
     el("sendButton").addEventListener("click", () => sendMessage());
     messageInput.addEventListener("input", () => {
       messageInput.style.height = "auto";
