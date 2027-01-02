@@ -24,6 +24,13 @@
     Arabic: { login: "تسجيل الدخول", signup: "إنشاء حساب", newChat: "محادثة جديدة", workspace: "مساحة العمل", aiChat: "محادثة الذكاء الاصطناعي", gallery: "المعرض", history: "سجل المحادثات", assistants: "المساعدون", marketing: "مساعد التسويق", work: "مساعد العمل", study: "مساعد الدراسة", personal: "المساعد الشخصي", account: "الحساب", savedAnswers: "الإجابات المحفوظة", settings: "الإعدادات", logout: "تسجيل الخروج", attach: "إرفاق الصور", dictate: "بدء الإملاء الصوتي", send: "إرسال الرسالة", voiceChat: "بدء المحادثة الصوتية", guest: "المتابعة كضيف", loginHeading: "مرحباً بك في Global AI", loginSubtitle: "سجّل الدخول للمتابعة إلى مساحة العمل.", signupHeading: "أنشئ حساب Global AI", signupSubtitle: "أنشئ حساباً لمزامنة محادثاتك وصورك وإجاباتك المحفوظة.", name: "اسمك", email: "البريد الإلكتروني", password: "كلمة المرور", forgot: "هل نسيت كلمة المرور؟", show: "إظهار", hide: "إخفاء" }
   };
 
+  Object.assign(TRANSLATIONS, {
+    Urdu: { readAloud: "بلند آواز سے پڑھیں", stopReading: "پڑھنا روکیں", save: "محفوظ کریں", saved: "محفوظ ہے", copy: "کاپی کریں", good: "اچھا جواب", bad: "خراب جواب", download: "ڈاؤن لوڈ" },
+    Pashto: { readAloud: "په لوړ غږ یې ولولئ", stopReading: "لوستل ودروئ", save: "خوندي کړئ", saved: "خوندي شو", copy: "کاپي", good: "ښه ځواب", bad: "ناسم ځواب", download: "ډاونلوډ" },
+    Hindko: { readAloud: "آواز نال پڑھو", stopReading: "پڑھنا روک دو", save: "محفوظ کرو", saved: "محفوظ اے", copy: "کاپی کرو", good: "چنگا جواب", bad: "غلط جواب", download: "ڈاؤن لوڈ" },
+    French: { readAloud: "Lire à voix haute", stopReading: "Arrêter la lecture", save: "Enregistrer", saved: "Enregistré", copy: "Copier", good: "Bonne réponse", bad: "Mauvaise réponse", download: "Télécharger" },
+    Arabic: { readAloud: "اقرأ بصوت عالٍ", stopReading: "إيقاف القراءة", save: "حفظ", saved: "تم الحفظ", copy: "نسخ", good: "إجابة جيدة", bad: "إجابة سيئة", download: "تنزيل" }
+  });
   const el = (id) => document.getElementById(id);
   const authScreen = el("authScreen");
   const appShell = el("appShell");
@@ -880,16 +887,16 @@
       const actions = document.createElement("div");
       actions.className = "reply-tools";
       actions.append(
-        replyAction(speakingMessageId === item.id ? "Stop reading" : "Read aloud", speakingMessageId === item.id ? "stop" : "speaker", () => toggleReadAloud(item)),
-        replyAction("Download", "download", () => downloadAnswer(item)),
-        replyAction(item.saved ? "Saved" : "Save", "save", () => toggleSaved(item), Boolean(item.saved)),
-        replyAction("Copy", "copy", () => copyText(item.content))
+        replyAction(speakingMessageId === item.id ? translate("stopReading") : translate("readAloud"), speakingMessageId === item.id ? "stop" : "speaker", () => toggleReadAloud(item)),
+        replyAction(item.saved ? translate("saved") : translate("save"), "save", () => toggleSaved(item), Boolean(item.saved)),
+        replyAction(translate("copy"), "copy", () => copyText(item.content)),
+        replyAction(translate("download"), "download", () => downloadAnswer(item))
       );
       const feedback = document.createElement("div");
       feedback.className = "reply-feedback";
       feedback.append(
-        replyAction("Good", "good", () => setFeedback(item, item.feedback === "good" ? null : "good"), item.feedback === "good"),
-        replyAction("Bad", "bad", () => setFeedback(item, item.feedback === "bad" ? null : "bad"), item.feedback === "bad")
+        replyAction(translate("good"), "good", () => setFeedback(item, item.feedback === "good" ? null : "good"), item.feedback === "good"),
+        replyAction(translate("bad"), "bad", () => setFeedback(item, item.feedback === "bad" ? null : "bad"), item.feedback === "bad")
       );
       actions.append(feedback);
       wrapper.append(actions);
@@ -1042,9 +1049,9 @@
     const queue = [];
     for (const part of chunks) {
       let remaining = part;
-      while (remaining.length > 220) {
-        let cut = remaining.lastIndexOf(" ", 220);
-        if (cut < 90) cut = 220;
+      while (remaining.length > 160) {
+        let cut = remaining.lastIndexOf(" ", 160);
+        if (cut < 65) cut = 160;
         queue.push(remaining.slice(0, cut).trim());
         remaining = remaining.slice(cut).trim();
       }
@@ -1071,12 +1078,13 @@
       if (index >= queue.length) return finish();
       const utterance = new SpeechSynthesisUtterance(queue[index++]);
       utterance.lang = locale;
-      utterance.rate = isFemaleVoice ? 0.97 : preference === "male" ? 0.95 : 0.98;
+      utterance.rate = isFemaleVoice ? 0.96 : preference === "male" ? 0.94 : 0.97;
       utterance.pitch = isFemaleVoice ? 1.12 : preference === "male" ? 0.92 : 1;
       if (chosenVoice) utterance.voice = chosenVoice;
+      utterance.volume = 1;
       utterance.onstart = () => { utterance.__globalAiStarted = true; };
       utterance.onend = () => {
-        if (index < queue.length) window.setTimeout(playNext, 120);
+        if (index < queue.length) window.setTimeout(playNext, 65);
         else finish();
       };
       utterance.onerror = (event) => {
