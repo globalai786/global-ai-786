@@ -829,13 +829,17 @@
       wrapper.append(header);
     }
   function appendInlineFormatting(parent, value) {
-    const pattern = /(\*\*[^*]+\*\*|__[^_]+__|\*[^*\n]+\*|_[^_\n]+_|\`[^\`]+\`|\[[^\]]+\]\(https?:\/\/[^)]+\))/g;
+    const pattern = /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\$[^$\n]+\$|\\\([^\n]+?\\\)|\*\*[^*]+\*\*|__[^_]+__|\*[^*\n]+\*|_[^_\n]+_|\`[^\`]+\`|\[[^\]]+\]\(https?:\/\/[^)]+\))/g;
     let last = 0;
     for (const match of String(value).matchAll(pattern)) {
       if (match.index > last) parent.append(document.createTextNode(value.slice(last, match.index)));
       const token = match[0];
       let node;
-      if (token.startsWith("**") || token.startsWith("__")) {
+      if (token.startsWith("$") || token.startsWith("\\(") || token.startsWith("\\[")) {
+        node = document.createElement("span");
+        node.className = "math-source";
+        node.textContent = token;
+      } else if (token.startsWith("**") || token.startsWith("__")) {
         node = document.createElement("strong");
         node.textContent = token.slice(2, -2);
       } else if (token.startsWith("`")) {
@@ -865,6 +869,8 @@
     let listType = "";
     let inCode = false;
     let codeLines = [];
+    let mathDelimiter = "";
+    let mathLines = [];
     const flushParagraph = () => {
       if (!paragraph.length) return;
       const node = document.createElement("p");
@@ -879,6 +885,24 @@
       listType = "";
     };
     for (const line of lines) {
+      if (mathDelimiter) {
+        mathLines.push(line);
+        if (line.includes(mathDelimiter)) {
+          const math = document.createElement("div");
+          math.className = "math-display";
+          math.textContent = mathLines.join("\n");
+          container.append(math);
+          mathDelimiter = "";
+          mathLines = [];
+        }
+        continue;
+      }
+      if (/^\s*(\$\$|\\\[)\s*$/.test(line)) {
+        flushParagraph(); flushList();
+        mathDelimiter = line.trim().startsWith("$") ? "$" : "\\]";
+        mathLines = [line];
+        continue;
+      }
       if (/^\s*```/.test(line)) {
         flushParagraph(); flushList();
         if (inCode) {
@@ -920,6 +944,12 @@
       paragraph.push(line.trim());
     }
     flushParagraph(); flushList();
+    if (mathDelimiter && mathLines.length) {
+      const math = document.createElement("div");
+      math.className = "math-display";
+      math.textContent = mathLines.join("\n");
+      container.append(math);
+    }
     if (inCode && codeLines.length) {
       const pre = document.createElement("pre");
       const code = document.createElement("code");
@@ -932,6 +962,9 @@
     body.className = "message-body";
     renderFormattedMessage(body, item.content || "");
     wrapper.append(body);
+    if (window.MathJax?.typesetPromise) {
+      window.MathJax.typesetPromise([body]).catch(() => {});
+    }
     if (item.attachments?.length) {
       const attachments = document.createElement("div");
       attachments.className = "message-attachments";
