@@ -1584,7 +1584,7 @@
       el("mobileMenu").setAttribute("aria-expanded", "false");
     };
     document.querySelectorAll(".assistant-nav").forEach((button) => button.addEventListener("click", () => openAssistantChat(button.dataset.assistant)));
-    document.querySelectorAll("[data-prompt-assistant]").forEach((button) => button.addEventListener("click", () => openAssistantChat(button.dataset.promptAssistant)));\n    el("projectSearch")?.addEventListener("input", (event) => {\n      const query = event.target.value.trim().toLocaleLowerCase();\n      el("historyList")?.querySelectorAll(".history-row").forEach((row) => { row.hidden = !row.textContent.toLocaleLowerCase().includes(query); });\n      if (currentUser && currentView === "history" && !el("historyList").children.length) renderHistory();\n    });
+    document.querySelectorAll("[data-prompt-assistant]").forEach((button) => button.addEventListener("click", () => openAssistantChat(button.dataset.promptAssistant)));\n    el("projectSearch")?.addEventListener("input", (event) => {\n      const query = event.target.value.trim().toLocaleLowerCase();\n      el("historyList")?.querySelectorAll(".history-row").forEach((row) => { row.hidden = !row.textContent.toLocaleLowerCase().includes(query); });\n    });
     ["Personal", "Marketing", "Sales", "Work", "Study"].forEach((assistant) => {
       const control = el("voice-" + assistant.toLowerCase());
       if (!control) return;
