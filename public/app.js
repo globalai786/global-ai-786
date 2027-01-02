@@ -1044,7 +1044,7 @@
       || null;
 
     // Split long answers: some mobile speech engines silently stop on large utterances.
-    const chunks = cleanText.match(/[^.!?。！？]+[.!?。！？]?/g)?.map((part) => part.trim()).filter(Boolean) || [cleanText];
+    const chunks = cleanText.match(/[^.!?。！？؟؛؛\n]+[.!?。！？؟؛؛]?/g)?.map((part) => part.trim()).filter(Boolean) || [cleanText];
     const queue = [];
     for (const part of chunks) {
       let remaining = part;
@@ -1057,6 +1057,7 @@
       if (remaining) queue.push(remaining);
     }
     if (synth.speaking || synth.pending) synth.cancel();
+    synth.resume();
     speakingMessageId = messageId;
     if (currentView === "chat") renderMessages();
     let index = 0;
@@ -1077,13 +1078,13 @@
       if (index >= queue.length) return finish();
       const utterance = new SpeechSynthesisUtterance(queue[index++]);
       utterance.lang = locale;
-      utterance.rate = isFemaleVoice ? 0.96 : preference === "male" ? 0.94 : 0.97;
+      utterance.rate = isFemaleVoice ? 0.98 : preference === "male" ? 0.96 : 0.98;
       utterance.pitch = isFemaleVoice ? 1.12 : preference === "male" ? 0.92 : 1;
       if (chosenVoice) utterance.voice = chosenVoice;
       utterance.volume = 1;
       utterance.onstart = () => { utterance.__globalAiStarted = true; };
       utterance.onend = () => {
-        if (index < queue.length) window.setTimeout(playNext, 65);
+        if (index < queue.length) window.setTimeout(playNext, 45);
         else finish();
       };
       utterance.onerror = (event) => {
