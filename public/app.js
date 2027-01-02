@@ -984,12 +984,32 @@
     toast("Answer downloaded.");
   }
 
+  function cleanSpeechText(value) {
+    return String(value || "")
+      .replace(/\\r/g, "")
+      .replace(/!\\[([^\\]]*)\\]\\([^)]*\\)/g, "$1")
+      .replace(/\\[([^\\]]+)\\]\\([^)]*\\)/g, "$1")
+      .replace(/<https?:\\/\\/[^>]+>/g, "")
+      .replace(/https?:\\/\\/\\S+/g, "")
+      .replace(/^`{3}.*$/gm, "")
+      .replace(/^~{3}.*$/gm, "")
+      .replace(/^\\s{0,3}#{1,6}\\s*/gm, "")
+      .replace(/^\\s*>\\s?/gm, "")
+      .replace(/^\\s*[-*+]\\s+/gm, "")
+      .replace(/^\\s*\\d+[.)]\\s+/gm, "")
+      .replace(/^\\s*[-*_]{3,}\\s*$/gm, "")
+      .replace(/\\|/g, " ")
+      .replace(/[*_~`]/g, "")
+      .replace(/\\s+/g, " ")
+      .trim();
+  }
+
   function speak(text, thenListen = false, messageId = null) {
     if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
       toast("Read Aloud is not supported by this browser. Please try an updated Chrome or Edge browser.", true);
       return;
     }
-    const cleanText = String(text || "").replace(/\\s+/g, " ").trim();
+    const cleanText = cleanSpeechText(text);
     if (!cleanText) return toast("There is no text to read yet.", true);
 
     const synth = window.speechSynthesis;
@@ -1022,7 +1042,7 @@
       }
       if (remaining) queue.push(remaining);
     }
-    synth.cancel();
+    if (synth.speaking || synth.pending) synth.cancel();
     speakingMessageId = messageId;
     if (currentView === "chat") renderMessages();
     let index = 0;
@@ -1046,6 +1066,7 @@
       utterance.rate = isFemaleVoice ? 0.97 : preference === "male" ? 0.95 : 0.98;
       utterance.pitch = isFemaleVoice ? 1.12 : preference === "male" ? 0.92 : 1;
       if (chosenVoice) utterance.voice = chosenVoice;
+      utterance.onstart = () => { utterance.__globalAiStarted = true; };
       utterance.onend = () => {
         if (index < queue.length) window.setTimeout(playNext, 120);
         else finish();
@@ -1057,6 +1078,15 @@
       try {
         synth.resume();
         synth.speak(utterance);
+        window.setTimeout(() => {
+          if (!finished && !utterance.__globalAiStarted && !synth.speaking && !synth.pending) {
+            try {
+              synth.cancel();
+              synth.resume();
+              synth.speak(utterance);
+            } catch { finish(true); }
+          }
+        }, 850);
       } catch { finish(true); }
     };
     // Start synchronously from the user's tap to preserve mobile browser user activation.
@@ -1526,7 +1556,16 @@
     if (el("voiceExitButton")) el("voiceExitButton").addEventListener("click", exitVoiceChat);
     el("sidebarUser").addEventListener("click", () => switchView("settings"));
     document.querySelectorAll(".nav-btn[data-view]").forEach((button) => button.addEventListener("click", () => switchView(button.dataset.view)));
+    const openMarketAssistantTab = () => {
+      const url = new URL(window.location.href);
+      url.searchParams.set("assistant", "Marketing");
+      window.open(url.toString(), "_blank", "noopener");
+    };
     const openAssistantChat = (assistant) => {
+      if (assistant === "Marketing") {
+        openMarketAssistantTab();
+        return;
+      }
       activeAssistant = assistant;
       document.querySelectorAll(".assistant-nav").forEach((item) => item.classList.toggle("active", item.dataset.assistant === activeAssistant));
       newChat();
@@ -1571,6 +1610,17 @@
     applyLanguage();
     bindEvents();
     await initSupabase();
+    const requestedAssistant = new URLSearchParams(window.location.search).get("assistant");
+    if (requestedAssistant === "Marketing") {
+      activeAssistant = "Marketing";
+      document.querySelectorAll(".assistant-nav").forEach((item) => item.classList.toggle("active", item.dataset.assistant === activeAssistant));
+      newChat();
+      messageInput.placeholder = "Message Market Assistant…";
+      el("topTitle").textContent = "Market Assistant";
+      const url = new URL(window.location.href);
+      url.searchParams.delete("assistant");
+      window.history.replaceState({}, "", url.toString());
+    }
   }
 
   boot();
