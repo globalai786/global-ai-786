@@ -76,6 +76,7 @@
   let voiceChatActive = false;
   let voiceChatMuted = false;
   let voiceTurnBusy = false;
+  let voiceNeedsReview = false;
   let voiceTranscriptFinal = "";
   let voiceTranscriptInterim = "";
   let voiceSilenceTimer = null;
@@ -98,6 +99,19 @@
 
   let activeLanguage = "English";
   let activeSpeechLocale = "ur-PK";
+  const SPEECH_INPUT_LOCALES = {
+    English: "en-US", Urdu: "ur-PK", Hindko: "ur-PK", Pashto: "ps-AF",
+    Arabic: "ar-SA", Hindi: "hi-IN", French: "fr-FR", Spanish: "es-ES",
+    German: "de-DE", Portuguese: "pt-BR", Italian: "it-IT", Turkish: "tr-TR",
+    Indonesian: "id-ID", Bengali: "bn-BD", Punjabi: "pa-IN", Tamil: "ta-IN",
+    Telugu: "te-IN", Kannada: "kn-IN", Malayalam: "ml-IN", Thai: "th-TH",
+    Russian: "ru-RU", Chinese: "zh-CN", Japanese: "ja-JP", Korean: "ko-KR"
+  };
+  function recognitionLocale() {
+    const selected = el("speechLanguage")?.value;
+    if (selected && selected !== "auto") return selected;
+    return SPEECH_INPUT_LOCALES[activeLanguage] || activeSpeechLocale || "ur-PK";
+  }
   function detectLanguage(value) {
     const text = String(value || "");
     if (/[ښږڅډړټڼګځ]/.test(text)) return "Pashto";
@@ -1082,8 +1096,8 @@
       if (index >= queue.length) return finish();
       const utterance = new SpeechSynthesisUtterance(queue[index++]);
       utterance.lang = locale;
-      utterance.rate = isFemaleVoice ? 0.98 : preference === "male" ? 0.96 : 0.98;
-      utterance.pitch = isFemaleVoice ? 1.12 : preference === "male" ? 0.92 : 1;
+      utterance.rate = activeAssistant === "Study" && !isFemaleVoice ? 0.93 : isFemaleVoice ? 0.98 : preference === "male" ? 0.96 : 0.98;
+      utterance.pitch = activeAssistant === "Study" && !isFemaleVoice ? 0.9 : isFemaleVoice ? 1.12 : preference === "male" ? 0.92 : 1;
       if (chosenVoice) utterance.voice = chosenVoice;
       utterance.volume = 1;
       utterance.onstart = () => { utterance.__globalAiStarted = true; };
@@ -1219,9 +1233,21 @@
   }
 
   async function sendMessage(options = {}) {
+    const studyVoiceSend = voiceChatActive && activeAssistant === "Study" && !options.voiceTurn;
+    if (studyVoiceSend) {
+      stopVoiceRecognition();
+      voiceNeedsReview = false;
+      voiceTurnBusy = true;
+      voiceTranscriptFinal = "";
+      voiceTranscriptInterim = "";
+      options = { ...options, voiceTurn: true };
+    }
     const text = safeText(options.text, messageInput.value).trim();
     const files = options.files || selectedFiles.slice();
-    if ((!text && files.length === 0) || sending || !currentUser) return;
+    if ((!text && files.length === 0) || sending || !currentUser) {
+      if (studyVoiceSend) voiceTurnBusy = false;
+      return;
+    }
     if (dictationActive) stopDictation();
     sending = true;
     el("sendButton").disabled = true;
@@ -1271,7 +1297,7 @@
         await supabaseClient.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversation.id);
       }
       activeLanguage = detectLanguage(text);
-      activeSpeechLocale = el("speechLanguage")?.value === "auto" ? (navigator.language || "en-US") : (el("speechLanguage")?.value || activeSpeechLocale);
+      activeSpeechLocale = SPEECH_INPUT_LOCALES[activeLanguage] || activeSpeechLocale;
       applyLanguage();
       const response = await fetch("/chat", {
         method: "POST",
@@ -1386,7 +1412,7 @@
     instance.continuous = true;
     instance.interimResults = true;
     instance.maxAlternatives = 1;
-    instance.lang = el("speechLanguage")?.value === "auto" ? (navigator.language || "en-US") : (el("speechLanguage")?.value || activeSpeechLocale || "ur-PK");
+    instance.lang = recognitionLocale();
     instance.onresult = (event) => handleRecognitionResult(event, mode);
     instance.onerror = (event) => handleRecognitionError(event, mode);
     instance.onend = () => handleRecognitionEnd(mode);
@@ -1441,9 +1467,32 @@
     }
   }
 
+  function stopVoiceRecognition() {
+    clearTimeout(voiceSilenceTimer);
+    const activeRecognition = recognition;
+    recognition = null;
+    if (recognitionMode === "voice") recognitionMode = null;
+    if (activeRecognition) {
+      activeRecognition.onend = null;
+      activeRecognition.onerror = null;
+      activeRecognition.onresult = null;
+      try { activeRecognition.stop(); } catch { /* already stopped */ }
+    }
+  }
+
+  function pauseStudyVoiceForReview() {
+    voiceNeedsReview = true;
+    stopVoiceRecognition();
+    el("composerStatus").textContent = "آپ کے بولے ہوئے الفاظ یہاں لکھ دیے گئے ہیں۔ انہیں دیکھ لیں، ضرورت ہو تو درست کریں، پھر Send دبائیں۔";
+  }
+
   function submitVoiceTranscript() {
     clearTimeout(voiceSilenceTimer);
     if (!voiceChatActive || voiceChatMuted || voiceTurnBusy) return;
+    if (activeAssistant === "Study") {
+      pauseStudyVoiceForReview();
+      return;
+    }
     const finalText = [voiceTranscriptFinal, voiceTranscriptInterim].filter(Boolean).join(" ").trim();
     if (!finalText) return;
     voiceTurnBusy = true;
@@ -1491,7 +1540,7 @@
       }, 300);
       return;
     }
-    if (mode === "voice" && voiceChatActive && !voiceChatMuted && !voiceTurnBusy) {
+    if (mode === "voice" && voiceChatActive && !voiceChatMuted && !voiceTurnBusy && !voiceNeedsReview) {
       setTimeout(() => {
         if (voiceChatActive && !voiceChatMuted && !voiceTurnBusy) startRecognition("voice");
       }, 350);
@@ -1519,6 +1568,7 @@
     voiceTurnBusy = false;
     voiceTranscriptFinal = "";
     voiceTranscriptInterim = "";
+    voiceNeedsReview = false;
     clearTimeout(voiceSilenceTimer);
     voiceChatActive = true;
     switchView("chat");
@@ -1563,6 +1613,9 @@
       }
       el("composerStatus").textContent = "Microphone muted. Tap Unmute to continue.";
     } else {
+      voiceNeedsReview = false;
+      voiceTranscriptFinal = messageInput.value.trim();
+      voiceTranscriptInterim = "";
       el("voiceChatStatus").textContent = "Listening. Speak when ready.";
       startRecognition("voice");
     }
@@ -1573,6 +1626,7 @@
     voiceChatActive = false;
     voiceChatMuted = false;
     voiceTurnBusy = false;
+    voiceNeedsReview = false;
     clearTimeout(voiceSilenceTimer);
     voiceTranscriptFinal = "";
     voiceTranscriptInterim = "";
