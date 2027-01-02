@@ -624,7 +624,7 @@
     Object.entries(ids).forEach(([name, id]) => { el(id).hidden = name !== view; });
     document.querySelectorAll(".nav-btn[data-view]").forEach((button) => button.classList.toggle("active", button.dataset.view === view));
     const titles = { chat: currentConversation?.title || "Global AI", history: "Chat history", gallery: "Gallery", saved: "Saved answers", settings: "Settings", voice: "Voice chat" };
-    el("topTitle").textContent = view === "chat" && activeAssistant === "Work" ? "My Git Assistant" : titles[view] || "Global AI";
+    el("topTitle").textContent = view === "chat" && activeAssistant === "Work" ? "Work Assistant" : titles[view] || "Global AI";
     if (view === "history") renderHistory();
     el("sidebar").classList.remove("open");
   }
@@ -661,7 +661,7 @@
     renderMessages();
     switchView("chat");
     el("welcome").hidden = currentMessages.length > 0;
-    messageInput.placeholder = `Message ${conversation.assistant === "General" ? "Global AI" : conversation.assistant === "Work" ? "My Git Assistant" : `${conversation.assistant} Assistant`}…`;
+    messageInput.placeholder = `Message ${conversation.assistant === "General" ? "Global AI" : conversation.assistant === "Work" ? "Work Assistant" : `${conversation.assistant} Assistant`}…`;
   }
 
   async function renderHistory() {
@@ -1580,7 +1580,7 @@
       activeAssistant = assistant;
       document.querySelectorAll(".assistant-nav").forEach((item) => item.classList.toggle("active", item.dataset.assistant === activeAssistant));
       newChat();
-      const displayName = assistant === "Work" ? "My Git Assistant" : assistant === "Marketing" ? "Market Assistant" : `${assistant} Assistant`;
+      const displayName = assistant === "Work" ? "Work Assistant" : assistant === "Marketing" ? "Market Assistant" : `${assistant} Assistant`;
       messageInput.placeholder = `Message ${displayName}…`;
       el("topTitle").textContent = displayName;
       el("welcome").hidden = false;
