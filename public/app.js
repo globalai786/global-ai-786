@@ -90,33 +90,33 @@
   }
 
   let activeLanguage = "English";
-  let activeSpeechLocale = (navigator.language || "en-US");
+  let activeSpeechLocale = "ur-PK";
   function detectLanguage(value) {
     const text = String(value || "");
     if (/[ښږڅډړټڼګځ]/.test(text)) return "Pashto";
     if (/[ٹڈڑںھہےپچژگک]/.test(text)) return "Urdu";
-    if (/[\\u0D80-\\u0DFF]/.test(text)) return "Sinhala";
-    if (/[\\u1000-\\u109F]/.test(text)) return "Burmese";
-    if (/[\\u1780-\\u17FF]/.test(text)) return "Khmer";
-    if (/[\\u0E80-\\u0EFF]/.test(text)) return "Lao";
-    if (/[\\u1200-\\u137F]/.test(text)) return "Amharic";
-    if (/[\\u10A0-\\u10FF]/.test(text)) return "Georgian";
-    if (/[\\u0530-\\u058F]/.test(text)) return "Armenian";
-    if (/[\\u0370-\\u03FF]/.test(text)) return "Greek";
-    if (/[\\u0590-\\u05FF]/.test(text)) return "Hebrew";
-    if (/[\\u0E00-\\u0E7F]/.test(text)) return "Thai";
-    if (/[\\u0400-\\u04FF]/.test(text)) return "Russian";
-    if (/[\\u3040-\\u30FF]/.test(text)) return "Japanese";
-    if (/[\\u4E00-\\u9FFF]/.test(text)) return "Chinese";
-    if (/[\\uAC00-\\uD7AF]/.test(text)) return "Korean";
-    if (/[\\u0A00-\\u0A7F]/.test(text)) return "Punjabi";
-    if (/[\\u0B80-\\u0BFF]/.test(text)) return "Tamil";
-    if (/[\\u0C00-\\u0C7F]/.test(text)) return "Telugu";
-    if (/[\\u0C80-\\u0CFF]/.test(text)) return "Kannada";
-    if (/[\\u0D00-\\u0D7F]/.test(text)) return "Malayalam";
-    if (/[\\u0980-\\u09FF]/.test(text)) return "Bengali";
-    if (/[\\u0900-\\u097F]/.test(text)) return "Hindi";
-    if (/[\\u0600-\\u06FF]/.test(text)) return "Arabic";
+    if (/[\u0D80-\u0DFF]/.test(text)) return "Sinhala";
+    if (/[\u1000-\u109F]/.test(text)) return "Burmese";
+    if (/[\u1780-\u17FF]/.test(text)) return "Khmer";
+    if (/[\u0E80-\u0EFF]/.test(text)) return "Lao";
+    if (/[\u1200-\u137F]/.test(text)) return "Amharic";
+    if (/[\u10A0-\u10FF]/.test(text)) return "Georgian";
+    if (/[\u0530-\u058F]/.test(text)) return "Armenian";
+    if (/[\u0370-\u03FF]/.test(text)) return "Greek";
+    if (/[\u0590-\u05FF]/.test(text)) return "Hebrew";
+    if (/[\u0E00-\u0E7F]/.test(text)) return "Thai";
+    if (/[\u0400-\u04FF]/.test(text)) return "Russian";
+    if (/[\u3040-\u30FF]/.test(text)) return "Japanese";
+    if (/[\u4E00-\u9FFF]/.test(text)) return "Chinese";
+    if (/[\uAC00-\uD7AF]/.test(text)) return "Korean";
+    if (/[\u0A00-\u0A7F]/.test(text)) return "Punjabi";
+    if (/[\u0B80-\u0BFF]/.test(text)) return "Tamil";
+    if (/[\u0C00-\u0C7F]/.test(text)) return "Telugu";
+    if (/[\u0C80-\u0CFF]/.test(text)) return "Kannada";
+    if (/[\u0D00-\u0D7F]/.test(text)) return "Malayalam";
+    if (/[\u0980-\u09FF]/.test(text)) return "Bengali";
+    if (/[\u0900-\u097F]/.test(text)) return "Hindi";
+    if (/[\u0600-\u06FF]/.test(text)) return "Arabic";
     const lower = text.toLowerCase();
     if (/\b(bonjour|merci|avec|pour|vous|je|suis|est|une|des|les)\b/.test(lower)) return "French";
     if (/\b(hola|gracias|por favor|buenos|buenas|usted|estoy|quiero|para|los|las)\b/.test(lower)) return "Spanish";
@@ -1259,7 +1259,7 @@
         await supabaseClient.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversation.id);
       }
       activeLanguage = detectLanguage(text);
-      activeSpeechLocale = speechLocale(text);
+      activeSpeechLocale = el("speechLanguage")?.value === "auto" ? (navigator.language || "en-US") : (el("speechLanguage")?.value || activeSpeechLocale);
       applyLanguage();
       const response = await fetch("/chat", {
         method: "POST",
@@ -1374,7 +1374,7 @@
     instance.continuous = true;
     instance.interimResults = true;
     instance.maxAlternatives = 1;
-    instance.lang = activeSpeechLocale || navigator.language || "en-US";
+    instance.lang = el("speechLanguage")?.value === "auto" ? (navigator.language || "en-US") : (el("speechLanguage")?.value || activeSpeechLocale || "ur-PK");
     instance.onresult = (event) => handleRecognitionResult(event, mode);
     instance.onerror = (event) => handleRecognitionError(event, mode);
     instance.onend = () => handleRecognitionEnd(mode);
@@ -1600,6 +1600,14 @@
     el("attachButton").addEventListener("click", () => imageInput.click());
     imageInput.addEventListener("change", () => addSelectedFiles(imageInput.files));
     el("dictationButton").addEventListener("click", startDictation);
+    el("speechLanguage")?.addEventListener("change", () => {
+      activeSpeechLocale = el("speechLanguage").value === "auto" ? (navigator.language || "en-US") : el("speechLanguage").value;
+      const wasDictating = dictationActive;
+      const wasVoiceChat = voiceChatActive;
+      if (wasDictating) { stopDictation(); startDictation(); }
+      else if (wasVoiceChat && !voiceChatMuted && !voiceTurnBusy) startRecognition("voice");
+      el("composerStatus").textContent = `Voice recognition language: ${el("speechLanguage").selectedOptions[0]?.textContent || "selected"}.`;
+    });
     el("sendButton").addEventListener("click", () => sendMessage());
     messageInput.addEventListener("input", () => {
       messageInput.style.height = "auto";
