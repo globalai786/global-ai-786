@@ -986,21 +986,21 @@
 
   function cleanSpeechText(value) {
     return String(value || "")
-      .replace(/\\r/g, "")
-      .replace(/!\\[([^\\]]*)\\]\\([^)]*\\)/g, "$1")
-      .replace(/\\[([^\\]]+)\\]\\([^)]*\\)/g, "$1")
-      .replace(/<https?:\\/\\/[^>]+>/g, "")
-      .replace(/https?:\\/\\/\\S+/g, "")
+      .replace(/\r/g, "")
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+      .replace(/<https?:\/\/[^>]+>/g, "")
+      .replace(/https?:\/\/\S+/g, "")
       .replace(/^`{3}.*$/gm, "")
       .replace(/^~{3}.*$/gm, "")
-      .replace(/^\\s{0,3}#{1,6}\\s*/gm, "")
-      .replace(/^\\s*>\\s?/gm, "")
-      .replace(/^\\s*[-*+]\\s+/gm, "")
-      .replace(/^\\s*\\d+[.)]\\s+/gm, "")
-      .replace(/^\\s*[-*_]{3,}\\s*$/gm, "")
-      .replace(/\\|/g, " ")
+      .replace(/^\s{0,3}#{1,6}\s*/gm, "")
+      .replace(/^\s*>\s?/gm, "")
+      .replace(/^\s*[-*+]\s+/gm, "")
+      .replace(/^\s*\d+[.)]\s+/gm, "")
+      .replace(/^\s*[-*_]{3,}\s*$/gm, "")
+      .replace(/\|/g, " ")
       .replace(/[*_~`]/g, "")
-      .replace(/\\s+/g, " ")
+      .replace(/\s+/g, " ")
       .trim();
   }
 
