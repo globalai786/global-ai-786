@@ -1425,10 +1425,24 @@
     if (code === "no-speech" || code === "aborted") return;
     if (mode === "dictation") {
       el("composerStatus").textContent = code === "not-allowed" ? "Microphone permission was denied." : `Voice typing stopped: ${code}.`;
-      if (code === "not-allowed") stopDictation();
-    } else {
-      el("voiceChatStatus").textContent = code === "not-allowed" ? "Microphone permission was denied." : `Voice chat issue: ${code}.`;
-      if (code === "not-allowed") stopVoiceChat();
+      if (code === "not-allowed" || code === "service-not-allowed" || code === "audio-capture") stopDictation();
+      return;
+    }
+
+    const fatal = code === "not-allowed" || code === "service-not-allowed" || code === "audio-capture";
+    el("voiceChatStatus").textContent = fatal
+      ? (code === "not-allowed" ? "Microphone permission was denied. Allow microphone access in your browser, then start again." : "Microphone is unavailable. Check your device and browser permissions.")
+      : "Connection interrupted. Reconnecting to voice chat…";
+    if (fatal) {
+      stopVoiceChat();
+      return;
+    }
+
+    // Recover from temporary browser speech-service/network interruptions.
+    if (voiceChatActive && !voiceChatMuted && !voiceTurnBusy) {
+      window.setTimeout(() => {
+        if (voiceChatActive && !voiceChatMuted && !voiceTurnBusy) startRecognition("voice");
+      }, 900);
     }
   }
 
