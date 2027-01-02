@@ -69,6 +69,9 @@
   let voiceChatActive = false;
   let voiceChatMuted = false;
   let voiceTurnBusy = false;
+  let voiceTranscriptFinal = "";
+  let voiceTranscriptInterim = "";
+  let voiceSilenceTimer = null;
   let recognition = null;
   let recognitionMode = null;
   let pendingVoiceSignup = null;
@@ -1399,17 +1402,45 @@
       return;
     }
     if (!voiceChatActive || voiceChatMuted || voiceTurnBusy) return;
-    const finals = [];
+    let interim = "";
+    let receivedSpeech = false;
     for (let index = event.resultIndex; index < event.results.length; index += 1) {
-      if (event.results[index].isFinal) finals.push(event.results[index][0].transcript.trim());
+      const result = event.results[index];
+      const transcript = result[0]?.transcript?.trim() || "";
+      if (!transcript) continue;
+      receivedSpeech = true;
+      if (result.isFinal) {
+        voiceTranscriptFinal = [voiceTranscriptFinal, transcript].filter(Boolean).join(" ").trim();
+      } else {
+        interim = transcript;
+      }
     }
-    const finalText = finals.filter(Boolean).join(" ").trim();
-    if (finalText) {
-      voiceTurnBusy = true;
-      try { recognition?.stop(); } catch { /* already stopped */ }
-      el("voiceChatStatus").textContent = "Processing your message…";
-      sendMessage({ text: finalText, files: [], voiceTurn: true });
+    voiceTranscriptInterim = interim;
+    const liveTranscript = [voiceTranscriptFinal, voiceTranscriptInterim].filter(Boolean).join(" ").trim();
+    if (liveTranscript) {
+      messageInput.value = liveTranscript;
+      messageInput.dispatchEvent(new Event("input", { bubbles: true }));
+      el("composerStatus").textContent = "Listening… your words are appearing here. I’ll send after you finish speaking.";
     }
+    if (receivedSpeech && voiceTranscriptFinal) {
+      clearTimeout(voiceSilenceTimer);
+      voiceSilenceTimer = window.setTimeout(() => submitVoiceTranscript(), 1700);
+    }
+  }
+
+  function submitVoiceTranscript() {
+    clearTimeout(voiceSilenceTimer);
+    if (!voiceChatActive || voiceChatMuted || voiceTurnBusy) return;
+    const finalText = [voiceTranscriptFinal, voiceTranscriptInterim].filter(Boolean).join(" ").trim();
+    if (!finalText) return;
+    voiceTurnBusy = true;
+    voiceTranscriptFinal = "";
+    voiceTranscriptInterim = "";
+    try { recognition?.stop(); } catch { /* already stopped */ }
+    messageInput.value = finalText;
+    messageInput.dispatchEvent(new Event("input", { bubbles: true }));
+    el("voiceChatStatus").textContent = "Your message is ready. Sending…";
+    sendMessage({ text: finalText, files: [], voiceTurn: true });
   }
 
   function handleRecognitionError(event, mode) {
@@ -1473,6 +1504,9 @@
     stopDictation();
     voiceChatMuted = false;
     voiceTurnBusy = false;
+    voiceTranscriptFinal = "";
+    voiceTranscriptInterim = "";
+    clearTimeout(voiceSilenceTimer);
     voiceChatActive = true;
     switchView("voice");
     el("voiceChatStatus").textContent = "Listening. Speak when ready.";
@@ -1526,6 +1560,9 @@
     voiceChatActive = false;
     voiceChatMuted = false;
     voiceTurnBusy = false;
+    clearTimeout(voiceSilenceTimer);
+    voiceTranscriptFinal = "";
+    voiceTranscriptInterim = "";
     if (recognitionMode === "voice" && recognition) {
       try { recognition.onend = null; recognition.stop(); } catch { /* already stopped */ }
       recognition = null;
