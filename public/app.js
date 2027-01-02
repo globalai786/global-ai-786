@@ -889,8 +889,7 @@
       actions.append(
         replyAction(speakingMessageId === item.id ? translate("stopReading") : translate("readAloud"), speakingMessageId === item.id ? "stop" : "speaker", () => toggleReadAloud(item)),
         replyAction(item.saved ? translate("saved") : translate("save"), "save", () => toggleSaved(item), Boolean(item.saved)),
-        replyAction(translate("copy"), "copy", () => copyText(item.content)),
-        replyAction(translate("download"), "download", () => downloadAnswer(item))
+        replyAction(translate("copy"), "copy", () => copyText(item.content))
       );
       const feedback = document.createElement("div");
       feedback.className = "reply-feedback";
