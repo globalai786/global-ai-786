@@ -1571,7 +1571,7 @@
     document.querySelectorAll(".nav-btn[data-view]").forEach((button) => button.addEventListener("click", () => switchView(button.dataset.view)));
     const openAssistantChat = (assistantValue) => {
       const aliases = {
-        personal: "Personal", sales: "Sales", work: "Work",
+        personal: "Personal", sales: "General", work: "Work",
         study: "Study", marketing: "Marketing", market: "Marketing"
       };
       const assistant = aliases[String(assistantValue || "").trim().toLowerCase()];
