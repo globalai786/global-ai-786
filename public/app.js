@@ -1035,10 +1035,14 @@
     const voices = synth.getVoices();
     const matching = voices.filter((candidate) => candidate.lang?.toLowerCase().startsWith(prefix));
     const femalePattern = /female|woman|zira|samantha|susan|victoria|aria|jenny|sonia|neerja|ava|emma|olivia|linda|natasha|heera|priya|swara|google.*female|microsoft.*(aria|jenny)|natural/i;
-    const malePattern = /male|man|david|mark|guy|daniel|alex|ryan|thomas|james|george|liam|andrew|aaron|ravi|amit/i;
+    const malePattern = /male|man|david|mark|guy|daniel|alex|ryan|thomas|james|george|liam|andrew|aaron|ravi|amit|microsoft.*(guy|ryan|davis|tony)|google.*(male|en-us)/i;
     const preferredPattern = preference === "female" ? femalePattern : malePattern;
-    const chosenVoice = matching.find((candidate) => preferredPattern.test(candidate.name))
-      || voices.find((candidate) => candidate.lang?.toLowerCase().startsWith(prefix) && preferredPattern.test(candidate.name))
+    const qualityPattern = /natural|neural|online|premium|enhanced/i;
+    const exactLocale = voices.filter((candidate) => candidate.lang?.toLowerCase() === locale.toLowerCase());
+    const chosenVoice = exactLocale.find((candidate) => preferredPattern.test(candidate.name) && qualityPattern.test(candidate.name))
+      || matching.find((candidate) => preferredPattern.test(candidate.name) && qualityPattern.test(candidate.name))
+      || exactLocale.find((candidate) => preferredPattern.test(candidate.name))
+      || matching.find((candidate) => preferredPattern.test(candidate.name))
       || matching.find((candidate) => candidate.default)
       || matching[0]
       || null;
